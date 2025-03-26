@@ -1,67 +1,95 @@
 package com.example.springboot101.service.impl;
 
 import com.example.springboot101.entity.Merchant;
+import com.example.springboot101.entity.SearchHistory;
+import com.example.springboot101.entity.User;
 import com.example.springboot101.repository.MerchantRepository;
+import com.example.springboot101.repository.SearchHistoryRepository;
+import com.example.springboot101.repository.UserRepository;
 import com.example.springboot101.service.MerchantService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-import static org.mockito.Mockito.when;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 public class MerchantServiceImplTest {
 
-    @Mock
-    private MerchantRepository merchantRepository; // 模拟商家仓库
-
     @InjectMocks
-    private MerchantServiceImpl merchantService; // 测试目标商家服务实现
+    private MerchantServiceImpl merchantService;  // The service you want to test
+
+    @Mock
+    private MerchantRepository merchantRepository;  // Mock the repository dependencies
+
+    @Mock
+    private SearchHistoryRepository searchHistoryRepository;  // Mock search history repository
+
+    @Mock
+    private UserRepository userRepository;  // Mock user repository
+
+    private User testUser;
+    private Merchant testMerchant;
 
     @BeforeEach
     public void setUp() {
-        MockitoAnnotations.openMocks(this); // 初始化模拟对象
+        MockitoAnnotations.openMocks(this);  // Initialize the mocks
+        testUser = new User("testuser", "password");
+        testUser.setId(1L);  // Set a user ID
+
+        testMerchant = new Merchant();
+        testMerchant.setId(1L);
+        testMerchant.setName("Test Hotpot");
+        testMerchant.setCategory("Hotpot");
     }
 
     @Test
     public void testSearchMerchants() {
-        // 准备测试数据
-        Merchant merchant1 = new Merchant();
-        merchant1.setName("火锅店");
-        merchant1.setCategory("火锅");
+        // Mock the behavior of merchantRepository
+        List<Merchant> merchantList = new ArrayList<>();
+        merchantList.add(testMerchant);
 
-        Merchant merchant2 = new Merchant();
-        merchant2.setName("奶茶店");
-        merchant2.setCategory("奶茶");
+        when(merchantRepository.findByNameContainingOrCategoryContaining("Hotpot"))
+                .thenReturn(merchantList);  // Simulate a search result
 
-        List<Merchant> mockMerchants = Arrays.asList(merchant1, merchant2);
+        // Call the method to test
+        List<Merchant> result = merchantService.searchMerchants("Hotpot");
 
-        // 模拟商家仓库返回数据
-        when(merchantRepository.findByNameContainingOrCategoryContaining("火锅", "火锅")).thenReturn(mockMerchants);
-
-        // 执行商家搜索
-        List<Merchant> result = merchantService.searchMerchants("火锅");
-
-        // 验证结果
-        assertEquals(2, result.size(), "搜索结果应为2个商家");
-        assertEquals("火锅店", result.get(0).getName(), "第一个商家名称应为火锅店");
-        assertEquals("奶茶店", result.get(1).getName(), "第二个商家名称应为奶茶店");
+        // Validate that the result contains the expected merchant
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals("Test Hotpot", result.get(0).getName());
     }
 
     @Test
-    public void testSearchMerchantsNoResult() {
-        // 模拟商家仓库返回空结果
-        when(merchantRepository.findByNameContainingOrCategoryContaining("不存在的商家", "不存在的商家")).thenReturn(Arrays.asList());
+    public void testSaveSearchHistory() {
+        // Prepare the mock for userRepository to return a test user
+        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
 
-        // 执行商家搜索
-        List<Merchant> result = merchantService.searchMerchants("不存在的商家");
+        // Prepare the mock behavior for search history
+        List<SearchHistory> existingHistory = new ArrayList<>();
+        when(searchHistoryRepository.findByUserIdOrderByTimestampDesc(1L)).thenReturn(existingHistory);
 
-        // 验证结果
-        assertEquals(0, result.size(), "搜索结果应为空");
+        // Call the method to save search history
+        merchantService.saveSearchHistory("Hotpot", 1L);
+
+        // Capture the SearchHistory object passed to the save method
+        ArgumentCaptor<SearchHistory> captor = ArgumentCaptor.forClass(SearchHistory.class);
+        verify(searchHistoryRepository, times(1)).save(captor.capture());
+
+        // Verify that the correct SearchHistory object was saved
+        SearchHistory savedHistory = captor.getValue();
+        assertNotNull(savedHistory);
+        assertEquals("Hotpot", savedHistory.getKeyword());
+        assertEquals(testUser, savedHistory.getUser());
     }
 }
+
