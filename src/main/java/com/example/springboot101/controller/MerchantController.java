@@ -22,12 +22,12 @@ public class MerchantController {
      * @return 商家列表
      */
     @GetMapping("/search")
-    public List<Merchant> searchMerchants(@RequestParam String keyword, @RequestParam Long userId) {
+    public List<Merchant> searchMerchants(@RequestParam String keyword, @RequestParam Long userId,@RequestParam(defaultValue = "default") String sortBy ) {
         // 保存搜索历史
         merchantService.saveSearchHistory(keyword, userId);
 
         // 搜索商家
-        return merchantService.searchMerchants(keyword);
+        return merchantService.searchMerchants(keyword,sortBy);
     }
 }
 

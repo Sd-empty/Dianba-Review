@@ -12,7 +12,7 @@ public interface MerchantService {
      * @param keyword 搜索关键词
      * @return 商家列表
      */
-    List<Merchant> searchMerchants(String keyword);
+    List<Merchant> searchMerchants(String keyword,String sortBy);
 
     /**
      * 保存搜索历史记录
