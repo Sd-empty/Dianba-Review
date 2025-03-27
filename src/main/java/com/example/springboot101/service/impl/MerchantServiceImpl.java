@@ -39,7 +39,7 @@ public class MerchantServiceImpl implements MerchantService {
 
         // 创建新的搜索历史记录
         SearchHistory history = new SearchHistory();
-        history.setUser(user); // 假设已经有一个 User 实体
+        history.setUser(user);
         history.setKeyword(keyword);
         history.setTimestamp(System.currentTimeMillis());
         searchHistoryRepository.save(history);
