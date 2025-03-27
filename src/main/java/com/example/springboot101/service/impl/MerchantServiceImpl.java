@@ -27,9 +27,28 @@ public class MerchantServiceImpl implements MerchantService {
     private UserRepository userRepository;
 
     @Override
-    public List<Merchant> searchMerchants(String keyword) {
+    public List<Merchant> searchMerchants(String keyword,String sortBy) {
         // 使用关键词模糊查询商家的名称或类别
-        return merchantRepository.findByNameContainingOrCategoryContaining(keyword);
+        List<Merchant> merchants = merchantRepository.findByNameContainingOrCategoryContaining(keyword);
+
+        //利用关键词sortBy来确定使用哪一种排序方式
+        switch (sortBy.toLowerCase()) {
+            case "rating":
+                merchants.sort((m1, m2) -> Double.compare(m2.getRating(), m1.getRating()));
+                break;
+            case "averagecost":
+                merchants.sort((m1, m2) -> Double.compare(m1.getAverageCost(), m2.getAverageCost()));
+                break;
+            case "default":
+            default:
+                // 综合排序逻辑（评分权重 70%，消费价格取倒数，权重 30%）
+                merchants.sort((m1, m2) -> {
+                    double score1 = m1.getRating() * 0.7 + (1 / m1.getAverageCost()) * 0.3;
+                    double score2 = m2.getRating() * 0.7 + (1 / m2.getAverageCost()) * 0.3;
+                    return Double.compare(score2, score1);
+                });
+        }
+        return merchants;
     }
 
     @Override
