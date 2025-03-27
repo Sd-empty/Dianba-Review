@@ -11,4 +11,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // 判断用户名是否已存在
     boolean existsByUsername(String username);
+
 }

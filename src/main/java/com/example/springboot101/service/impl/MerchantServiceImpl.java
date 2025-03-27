@@ -4,6 +4,7 @@ import com.example.springboot101.entity.Merchant;
 import com.example.springboot101.entity.SearchHistory;
 import com.example.springboot101.entity.User;
 import com.example.springboot101.repository.MerchantRepository;
+import com.example.springboot101.repository.UserRepository;
 import com.example.springboot101.repository.SearchHistoryRepository;
 import com.example.springboot101.service.MerchantService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,17 +23,23 @@ public class MerchantServiceImpl implements MerchantService {
     @Autowired
     private SearchHistoryRepository searchHistoryRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @Override
     public List<Merchant> searchMerchants(String keyword) {
-        // 使用关键词模糊查询商家的名称或类别（不区分大小写）
-        return merchantRepository.findByNameContainingOrCategoryContaining(keyword, keyword);
+        // 使用关键词模糊查询商家的名称或类别
+        return merchantRepository.findByNameContainingOrCategoryContaining(keyword);
     }
 
     @Override
     public void saveSearchHistory(String keyword, Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
         // 创建新的搜索历史记录
         SearchHistory history = new SearchHistory();
-        history.setUser(new User()); // 假设已经有一个 User 实体
+        history.setUser(user); // 假设已经有一个 User 实体
         history.setKeyword(keyword);
         history.setTimestamp(System.currentTimeMillis());
         searchHistoryRepository.save(history);
