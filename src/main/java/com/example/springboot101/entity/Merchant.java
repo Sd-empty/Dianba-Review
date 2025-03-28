@@ -26,11 +26,15 @@ public class Merchant {
     private Double averageCost;
 
     @Column(length = 100)
-    private String category; // 新增：商家类别
+    private String category; // 商家类别
 
-    //对于排序方面，新添一列
+    // 新增评分字段
     @Column(precision = 3, scale = 2) // 例如：5.00 分
-    private Double rating; // 新增评分字段
+    private Double rating;
+
+    // 新增：商家提供商品的价格字段
+    @Column(nullable = false)
+    private Double price;  // 商家提供商品的价格
 
     // Getter & Setter
     public Long getId() {
@@ -84,14 +88,25 @@ public class Merchant {
     public String getCategory() {
         return category;
     }
-    public Double getRating() {
-        return rating;
-    }
-    public void setRating(Double rating) {
-        this.rating = rating;
-    }
 
     public void setCategory(String category) {
         this.category = category;
     }
+
+    public Double getRating() {
+        return rating;
+    }
+
+    public void setRating(Double rating) {
+        this.rating = rating;
+    }
+
+    public Double getPrice() {
+        return price;
+    }
+
+    public void setPrice(Double price) {
+        this.price = price;
+    }
 }
+

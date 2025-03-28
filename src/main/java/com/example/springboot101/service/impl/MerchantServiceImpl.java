@@ -6,8 +6,10 @@ import com.example.springboot101.entity.User;
 import com.example.springboot101.repository.MerchantRepository;
 import com.example.springboot101.repository.UserRepository;
 import com.example.springboot101.repository.SearchHistoryRepository;
+import com.example.springboot101.repository.specification.MerchantSpecification;
 import com.example.springboot101.service.MerchantService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -58,7 +60,7 @@ public class MerchantServiceImpl implements MerchantService {
 
         // 创建新的搜索历史记录
         SearchHistory history = new SearchHistory();
-        history.setUser(user); // 假设已经有一个 User 实体
+        history.setUser(user);
         history.setKeyword(keyword);
         history.setTimestamp(System.currentTimeMillis());
         searchHistoryRepository.save(history);
@@ -74,5 +76,37 @@ public class MerchantServiceImpl implements MerchantService {
             searchHistoryRepository.deleteByUserIdAndIdNotIn(userId, keepIds);
         }
     }
+
+    @Override
+    public List<Merchant> filterMerchants(Double minRating, Double maxRating,
+                                          Double minPrice, Double maxPrice,
+                                          Double minAverageCost, Double maxAverageCost) {
+        // 动态构建Specification
+        Specification<Merchant> spec = Specification.where(null);
+
+        // 根据传入的筛选条件构建Specification
+        if (minRating != null) {
+            spec = spec.and(MerchantSpecification.ratingGreaterThanEqual(minRating));
+        }
+        if (maxRating != null) {
+            spec = spec.and(MerchantSpecification.ratingLessThanEqual(maxRating));
+        }
+        if (minPrice != null) {
+            spec = spec.and(MerchantSpecification.priceGreaterThanEqual(minPrice));
+        }
+        if (maxPrice != null) {
+            spec = spec.and(MerchantSpecification.priceLessThanEqual(maxPrice));
+        }
+        if (minAverageCost != null) {
+            spec = spec.and(MerchantSpecification.averageCostGreaterThanEqual(minAverageCost));
+        }
+        if (maxAverageCost != null) {
+            spec = spec.and(MerchantSpecification.averageCostLessThanEqual(maxAverageCost));
+        }
+
+        // 使用Specification执行查询
+        return merchantRepository.findAll(spec);
+    }
+
 }
 
