@@ -5,6 +5,7 @@ import com.example.springboot101.entity.SearchHistory;
 import com.example.springboot101.entity.User;
 import com.example.springboot101.repository.MerchantRepository;
 import com.example.springboot101.repository.SearchHistoryRepository;
+import com.example.springboot101.repository.specification.MerchantSpecification;
 import com.example.springboot101.repository.UserRepository;
 import com.example.springboot101.service.MerchantService;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,12 +16,18 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.Mockito.*;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.mockito.*;
+import org.springframework.data.jpa.domain.Specification;
+
+
+
 
 public class MerchantServiceImplTest {
 
@@ -36,10 +43,16 @@ public class MerchantServiceImplTest {
     @Mock
     private UserRepository userRepository;  // Mock user repository
 
+    @Mock
+    private Specification<Merchant> specification; // Mock the Specification
+
     private User testUser;
     private Merchant testMerchant_1;
     private Merchant testMerchant_2;
     private Merchant testMerchant_3;
+
+    private Merchant merchant1;
+    private Merchant merchant2;
 
 
     @BeforeEach
@@ -68,6 +81,21 @@ public class MerchantServiceImplTest {
         testMerchant_3.setCategory("Coffee food");
         testMerchant_3.setRating(4.2);
         testMerchant_3.setAverageCost(50.0);
+
+        // Prepare sample merchants for testing
+        merchant1 = new Merchant();
+        merchant1.setId(1L);
+        merchant1.setName("Hotpot Restaurant");
+        merchant1.setRating(4.5);
+        merchant1.setPrice(30.0);
+        merchant1.setAverageCost(25.0);
+
+        merchant2 = new Merchant();
+        merchant2.setId(2L);
+        merchant2.setName("Milk Tea Shop");
+        merchant2.setRating(4.0);
+        merchant2.setPrice(15.0);
+        merchant2.setAverageCost(10.0);
     }
 
     @Test
@@ -169,6 +197,65 @@ public class MerchantServiceImplTest {
         assertEquals("Sushi Bar", result.get(0).getName());    // merchant2 得分最高（3.362）
         assertEquals("Test Hotpot", result.get(1).getName());  // testMerchant 次之（3.153）
         assertEquals("Coffee Shop", result.get(2).getName());  // merchant3 得分最低（2.946）
+    }
+
+    @Test
+    public void testFilterMerchantsByRating() {
+        // Mock the repository to return a filtered list based on the rating
+        when(merchantRepository.findAll(Mockito.any(Specification.class)))
+                .thenReturn(Arrays.asList(merchant1));  // Simulate that only merchant1 matches the filter
+
+        // Call the service method
+        List<Merchant> filteredMerchants = merchantService.filterMerchants(4.0, null, null, null, null, null);
+
+        // Assert the result
+        assertNotNull(filteredMerchants);
+        assertEquals(1, filteredMerchants.size());
+        assertEquals("Hotpot Restaurant", filteredMerchants.get(0).getName());
+    }
+
+    @Test
+    public void testFilterMerchantsByPriceRange() {
+        // Mock the repository to return a filtered list based on price range
+        when(merchantRepository.findAll(Mockito.any(Specification.class)))
+                .thenReturn(Arrays.asList(merchant1, merchant2));  // Simulate that both merchants match the filter
+
+        // Call the service method with a price range filter
+        List<Merchant> filteredMerchants = merchantService.filterMerchants(null, null, 10.0, 30.0, null, null);
+
+        // Assert the result
+        assertNotNull(filteredMerchants);
+        assertEquals(2, filteredMerchants.size());  // Both merchants fall within the price range
+    }
+
+    @Test
+    public void testFilterMerchantsByAverageCost() {
+        // Mock the repository to return a filtered list based on average cost
+        when(merchantRepository.findAll(Mockito.any(Specification.class)))
+                .thenReturn(Arrays.asList(merchant1));  // Simulate that only merchant1 matches the filter
+
+        // Call the service method with an average cost filter
+        List<Merchant> filteredMerchants = merchantService.filterMerchants(null, null, null, null, 20.0, 30.0);
+
+        // Assert the result
+        assertNotNull(filteredMerchants);
+        assertEquals(1, filteredMerchants.size());
+        assertEquals("Hotpot Restaurant", filteredMerchants.get(0).getName());
+    }
+
+    @Test
+    public void testFilterMerchantsMultipleFilters() {
+        // Mock the repository to return a filtered list based on multiple filters
+        when(merchantRepository.findAll(Mockito.any(Specification.class)))
+                .thenReturn(Arrays.asList(merchant2));  // Simulate that only merchant2 matches the combined filter
+
+        // Call the service method with multiple filters (e.g., rating and price range)
+        List<Merchant> filteredMerchants = merchantService.filterMerchants(4.0, null, 10.0, 20.0, null, null);
+
+        // Assert the result
+        assertNotNull(filteredMerchants);
+        assertEquals(1, filteredMerchants.size());
+        assertEquals("Milk Tea Shop", filteredMerchants.get(0).getName());
     }
 }
 

@@ -29,5 +29,27 @@ public class MerchantController {
         // 搜索商家
         return merchantService.searchMerchants(keyword,sortBy);
     }
+
+    /**
+     * 商家筛选接口
+     *
+     * @param minRating    最小评分
+     * @param maxRating    最大评分
+     * @param minPrice     最低价格
+     * @param maxPrice     最高价格
+     * @param minAverageCost 最低人均消费
+     * @param maxAverageCost 最高人均消费
+     * @return 筛选后的商家列表
+     */
+    @GetMapping("/filter")
+    public List<Merchant> filterMerchants(
+            @RequestParam(required = false) Double minRating,
+            @RequestParam(required = false) Double maxRating,
+            @RequestParam(required = false) Double minPrice,
+            @RequestParam(required = false) Double maxPrice,
+            @RequestParam(required = false) Double minAverageCost,
+            @RequestParam(required = false) Double maxAverageCost) {
+        return merchantService.filterMerchants(minRating, maxRating, minPrice, maxPrice, minAverageCost, maxAverageCost);
+    }
 }
 
