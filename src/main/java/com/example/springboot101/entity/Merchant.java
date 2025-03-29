@@ -36,6 +36,18 @@ public class Merchant {
     @Column(nullable = false)
     private Double price;  // 商家提供商品的价格
 
+    // 新增字段：图片URL集合（逗号分隔，如 "url1,url2,url3"）
+    @Column(columnDefinition = "TEXT")
+    private String images;
+
+    // 新增字段：封面图URL
+    @Column(name = "cover_image_url", length = 255)
+    private String coverImageUrl;
+
+    // 新增字段：商家描述
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
     // Getter & Setter
     public Long getId() {
         return id;
@@ -108,5 +120,30 @@ public class Merchant {
     public void setPrice(Double price) {
         this.price = price;
     }
+
+    public String getImages() {
+        return images;
+    }
+
+    public void setImages(String images) {
+        this.images = images;
+    }
+
+    public String getCoverImageUrl() {
+        return coverImageUrl;
+    }
+
+    public void setCoverImageUrl(String coverImageUrl) {
+        this.coverImageUrl = coverImageUrl;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
 }
 
