@@ -2,6 +2,10 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../views/Home.vue'
 import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
+import ExploreRestaurants from '../views/ExploreRestaurants.vue'
+import RateMerchant from '../views/RateMerchant.vue'
+import Feedback from '../views/Feedback.vue'
+import FeatureDevelopment from '../views/FeatureDevelopment.vue'
 
 const routes = [
   {
@@ -21,6 +25,30 @@ const routes = [
     name: 'Register',
     component: Register,
     meta: { requiresGuest: true }
+  },
+  {
+    path: '/explore',
+    name: 'ExploreRestaurants',
+    component: ExploreRestaurants,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/rate',
+    name: 'RateMerchant',
+    component: RateMerchant,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/feedback',
+    name: 'Feedback',
+    component: Feedback,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/feature',
+    name: 'FeatureDevelopment',
+    component: FeatureDevelopment,
+    meta: { requiresAuth: true }
   }
 ]
 
