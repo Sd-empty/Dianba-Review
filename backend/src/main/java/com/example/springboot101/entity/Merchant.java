@@ -29,7 +29,7 @@ public class Merchant {
     private String category; // 商家类别
 
     // 新增评分字段
-    @Column(precision = 3, scale = 2) // 例如：5.00 分
+    @Column(nullable = false) // 例如：5.00 分
     private Double rating;
 
     // 新增：商家提供商品的价格字段
