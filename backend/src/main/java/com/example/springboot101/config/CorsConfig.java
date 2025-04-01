@@ -15,7 +15,9 @@ public class CorsConfig {
         CorsConfiguration config = new CorsConfiguration();
         
         // 允许跨域的源
-        config.addAllowedOrigin("http://localhost:5173"); // Vue开发服务器默认端口
+        config.addAllowedOrigin("http://localhost:5173"); // 默认的 Vite 开发服务器地址
+        config.addAllowedOrigin("http://localhost:3000"); // 如果您使用的是其他端口
+        config.addAllowedOrigin("http://127.0.0.1:5173"); // 使用 IP 地址访问
         
         // 允许跨域的HTTP方法
         config.addAllowedMethod("*");

@@ -1,125 +1,125 @@
+/* ==================== 全局样式布局 ==================== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
 body {
-    font-family: 'Arial', sans-serif;
-    background-color: #f4f4f4;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
+  font-family: 'Arial', sans-serif;
+  background-color: #f5f5f5;
+  color: #333;
+  line-height: 1.6;
 }
 
 .container {
-    background-color: white;
-    padding: 30px;
-    border-radius: 5px;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    width: 350px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
 }
 
+/* ==================== 页面元素样式 ==================== */
 h2 {
-    text-align: center;
-    color: #333;
+  margin-bottom: 20px;
+  color: #333;
+  text-align: center;
+}
+
+/* ==================== 表单相关样式 ==================== */
+.form-container {
+  max-width: 400px;
+  margin: 40px auto;
+  padding: 20px;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
 .form-group {
-    margin-bottom: 15px;
+  margin-bottom: 15px;
 }
 
 label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: bold;
+  display: block;
+  margin-bottom: 5px;
+  font-weight: bold;
 }
 
-input[type="text"],
-input[type="password"] {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    box-sizing: border-box;
+input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 16px;
 }
 
-button {
-    width: 100%;
-    padding: 10px;
-    background-color: #4CAF50;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 16px;
+/* ==================== 按钮相关样式 ==================== */
+.btn-submit {
+  width: 100%;
+  padding: 10px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  margin-top: 10px;
 }
 
-button:hover {
-    background-color: #45a049;
+.btn-submit:hover {
+  background-color: #45a049;
 }
 
-.captcha-container {
-    display: flex;
-    align-items: center;
+.btn-submit:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
 }
 
-.captcha-image {
-    margin-left: 10px;
-    cursor: pointer;
-}
-
+/* ==================== 消息提示样式 ==================== */
 .message {
-    margin-top: 15px;
-    padding: 10px;
-    border-radius: 4px;
-    text-align: center;
-}
-
-.error {
-    background-color: #f8d7da;
-    color: #721c24;
+  margin-top: 15px;
+  padding: 10px;
+  border-radius: 4px;
 }
 
 .success {
-    background-color: #d4edda;
-    color: #155724;
+  background-color: #dff0d8;
+  color: #3c763d;
 }
 
+.error {
+  background-color: #f2dede;
+  color: #a94442;
+}
+
+/* ==================== 链接相关样式 ==================== */
 .link {
-    text-align: center;
-    margin-top: 15px;
+  margin-top: 15px;
+  text-align: center;
 }
 
 .link a {
-    color: #4CAF50;
-    text-decoration: none;
+  color: #4CAF50;
+  text-decoration: none;
 }
 
 .link a:hover {
-    text-decoration: underline;
+  text-decoration: underline;
 }
 
-.password-strength {
-    margin-top: 5px;
-    font-size: 12px;
-    padding: 3px 8px;
-    border-radius: 3px;
+/* ==================== 验证码相关样式 ==================== */
+.captcha-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
 }
 
-.strength-weak {
-    color: #dc3545;
-    background-color: #f8d7da;
+.captcha-container input {
+  flex: 1;
 }
 
-.strength-medium {
-    color: #ffc107;
-    background-color: #fff3cd;
-}
-
-.strength-strong {
-    color: #28a745;
-    background-color: #d4edda;
-}
-
-.strength-invalid {
-    color: #6c757d;
-    background-color: #e9ecef;
+.captcha-container img {
+  border: 1px solid #ddd;
+  border-radius: 4px;
 }
