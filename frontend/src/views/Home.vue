@@ -1,73 +1,54 @@
 <template>
-  <div class="home-container">
-    <!-- 导航栏 -->
-    <Navbar 
-      :isLoggedIn="isLoggedIn" 
-      :username="username" 
-      @logout="logout"
-    />
-
-    <!-- 主体内容 -->
-    <div class="main-content">
-      <!-- 搜索栏 -->
-      <SearchBar 
-        :categories="categories"
-        @search="searchMerchants"
-        @filter="filterByCategory"
-        @sort="sortMerchants"
-      />
-
-      <!-- 商家列表 -->
-      <div class="merchants-grid">
-        <MerchantCard 
-          v-for="merchant in displayedMerchants" 
-          :key="merchant.id" 
-          :merchant="merchant"
-          @view-details="viewMerchantDetails"
-        />
+  <PageLayout 
+    :isLoggedIn="isLoggedIn" 
+    :username="username" 
+    @logout="logout"
+  >
+    <!-- 模块导航 -->
+    <div class="modules-container">
+      <div class="module-card" @click="navigateTo('explore')">
+        <div class="module-icon">🍽️</div>
+        <h3>探索商家</h3>
+        <p>发现附近美食，寻找心仪餐厅</p>
       </div>
-
-      <!-- 装饰元素 -->
-      <DecorationBubbles />
+      
+      <div class="module-card" @click="navigateTo('rate')">
+        <div class="module-icon">⭐</div>
+        <h3>来点点霸</h3>
+        <p>为商家评分，分享您的用餐体验</p>
+      </div>
+      
+      <div class="module-card" @click="navigateTo('feedback')">
+        <div class="module-icon">💬</div>
+        <h3>提点建议</h3>
+        <p>分享您的体验，帮助我们改进</p>
+      </div>
+      
+      <div class="module-card" @click="navigateTo('feature')">
+        <div class="module-icon">🚀</div>
+        <h3>功能开发</h3>
+        <p>探索新功能，体验更多可能</p>
+      </div>
     </div>
-
-    <!-- 页脚 -->
-    <AppFooter />
-  </div>
+  </PageLayout>
 </template>
 
 <script>
-import axios from 'axios';
-import Navbar from '../components/Navbar.vue';
-import SearchBar from '../components/SearchBar.vue';
-import MerchantCard from '../components/MerchantCard.vue';
-import DecorationBubbles from '../components/DecorationBubbles.vue';
-import AppFooter from '../components/Footer.vue';
+import PageLayout from '../components/PageLayout.vue';
 
 export default {
   name: 'Home',
   components: {
-    Navbar,
-    SearchBar,
-    MerchantCard,
-    DecorationBubbles,
-    AppFooter
+    PageLayout
   },
   data() {
     return {
-      merchants: [],
-      displayedMerchants: [],
-      searchQuery: '',
-      selectedCategory: '',
-      sortOption: 'rating',
-      categories: [],
       username: '',
       isLoggedIn: false
     }
   },
   mounted() {
     this.checkLoginStatus();
-    this.fetchMerchants();
   },
   methods: {
     checkLoginStatus() {
@@ -85,115 +66,83 @@ export default {
       this.isLoggedIn = false;
       this.$router.push('/login');
     },
-    async fetchMerchants() {
-      try {
-        const response = await axios.get('/api/merchants');
-        this.merchants = response.data;
-        this.displayedMerchants = [...this.merchants];
-        
-        // 提取所有分类
-        const allCategories = new Set(this.merchants.map(m => m.category));
-        this.categories = [...allCategories];
-      } catch (error) {
-        console.error('获取商家列表失败:', error);
-      }
-    },
-    searchMerchants(query) {
-      this.searchQuery = query;
-      if (!this.searchQuery.trim()) {
-        this.displayedMerchants = [...this.merchants];
-      } else {
-        const searchText = this.searchQuery.toLowerCase();
-        this.displayedMerchants = this.merchants.filter(merchant => 
-          merchant.name.toLowerCase().includes(searchText) || 
-          merchant.category.toLowerCase().includes(searchText) ||
-          merchant.address.toLowerCase().includes(searchText)
-        );
-      }
-      this.applyFilters();
-    },
-    filterByCategory(category) {
-      this.selectedCategory = category;
-      this.applyFilters();
-    },
-    applyFilters() {
-      let filtered = [...this.merchants];
-      
-      // 应用搜索过滤
-      if (this.searchQuery.trim()) {
-        const searchText = this.searchQuery.toLowerCase();
-        filtered = filtered.filter(merchant => 
-          merchant.name.toLowerCase().includes(searchText) || 
-          merchant.category.toLowerCase().includes(searchText) ||
-          merchant.address.toLowerCase().includes(searchText)
-        );
-      }
-      
-      // 应用分类过滤
-      if (this.selectedCategory) {
-        filtered = filtered.filter(
-          merchant => merchant.category === this.selectedCategory
-        );
-      }
-      
-      this.displayedMerchants = filtered;
-      this.sortMerchants(this.sortOption);
-    },
-    sortMerchants(option) {
-      this.sortOption = option || this.sortOption;
-      
-      switch(this.sortOption) {
-        case 'rating':
-          this.displayedMerchants.sort((a, b) => b.rating - a.rating);
+    navigateTo(route) {
+      switch(route) {
+        case 'explore':
+          this.$router.push('/explore');
           break;
-        case 'price-asc':
-          this.displayedMerchants.sort((a, b) => a.price - b.price);
+        case 'rate':
+          this.$router.push('/rate');
           break;
-        case 'price-desc':
-          this.displayedMerchants.sort((a, b) => b.price - a.price);
+        case 'feedback':
+          this.$router.push('/feedback');
+          break;
+        case 'feature':
+          this.$router.push('/feature');
           break;
       }
-    },
-    viewMerchantDetails(id) {
-      this.$router.push(`/merchant/${id}`);
     }
   }
 }
 </script>
 
 <style scoped>
-.home-container {
+.modules-container {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 30px;
+  max-width: 1200px;
+  margin: 40px auto;
+}
+
+.module-card {
+  background: white;
+  border-radius: 16px;
+  padding: 30px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  text-align: center;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  width: 100%;
-  background-color: #f8f9fa;
-  position: relative;
-  overflow-x: hidden;
+  align-items: center;
+  justify-content: center;
+  min-height: 250px;
 }
 
-.main-content {
-  flex: 1;
-  padding: 30px 5%;
-  position: relative;
+.module-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(106, 17, 203, 0.1);
 }
 
-.merchants-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 25px;
-  margin-top: 20px;
+.module-icon {
+  font-size: 3rem;
+  margin-bottom: 20px;
+  background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.module-card h3 {
+  font-size: 1.5rem;
+  margin-bottom: 10px;
+  color: #333;
+}
+
+.module-card p {
+  color: #666;
+  font-size: 1rem;
 }
 
 @media (max-width: 768px) {
-  .merchants-grid {
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .merchants-grid {
+  .modules-container {
     grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  
+  .module-card {
+    min-height: 200px;
   }
 }
 </style>
