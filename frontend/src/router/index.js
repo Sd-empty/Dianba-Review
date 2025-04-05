@@ -3,6 +3,7 @@ import Home from '../views/Home.vue'
 import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
 import ExploreRestaurants from '../views/ExploreRestaurants.vue'
+import MerchantDetail from '../views/MerchantDetail.vue'
 import RateMerchant from '../views/RateMerchant.vue'
 import Feedback from '../views/Feedback.vue'
 import FeatureDevelopment from '../views/FeatureDevelopment.vue'
@@ -30,6 +31,12 @@ const routes = [
     path: '/explore',
     name: 'ExploreRestaurants',
     component: ExploreRestaurants,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/merchant/:id',
+    name: 'MerchantDetail',
+    component: MerchantDetail,
     meta: { requiresAuth: true }
   },
   {
