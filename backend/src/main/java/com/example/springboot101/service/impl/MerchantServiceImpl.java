@@ -3,6 +3,7 @@ package com.example.springboot101.service.impl;
 import com.example.springboot101.entity.Merchant;
 import com.example.springboot101.entity.SearchHistory;
 import com.example.springboot101.entity.User;
+import com.example.springboot101.exception.UserNotFoundException;
 import com.example.springboot101.repository.MerchantRepository;
 import com.example.springboot101.repository.UserRepository;
 import com.example.springboot101.repository.SearchHistoryRepository;
@@ -75,7 +76,7 @@ public class MerchantServiceImpl implements MerchantService {
         }
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("无法找到ID为" + userId + "的用户"));
 
         // 创建新的搜索历史记录
         SearchHistory history = new SearchHistory();
@@ -132,7 +133,7 @@ public class MerchantServiceImpl implements MerchantService {
         if (minAverageCost != null && maxAverageCost != null && minAverageCost > maxAverageCost) {
             throw new IllegalArgumentException("最低人均消费不能高于最高人均消费");
         }
-        
+
         // 动态构建Specification
         Specification<Merchant> spec = Specification.where(null);
 
