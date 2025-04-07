@@ -30,6 +30,17 @@ public class MerchantServiceImpl implements MerchantService {
 
     @Override
     public List<Merchant> searchMerchants(String keyword,String sortBy) {
+        // 参数校验
+        if (keyword == null || keyword.trim().isEmpty()) {
+            throw new IllegalArgumentException("搜索关键词不能为空");
+        }
+
+        // 验证排序方式是否合法
+        List<String> validSortOptions = List.of("rating", "averagecost", "default");
+        if (!validSortOptions.contains(sortBy.toLowerCase())) {
+            throw new IllegalArgumentException("无效的排序方式: " + sortBy + "，支持的排序方式包括: " + String.join(", ", validSortOptions));
+        }
+
         // 使用关键词模糊查询商家的名称或类别
         List<Merchant> merchants = merchantRepository.findByNameContainingOrCategoryContaining(keyword);
 
@@ -55,6 +66,14 @@ public class MerchantServiceImpl implements MerchantService {
 
     @Override
     public void saveSearchHistory(String keyword, Long userId) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            throw new IllegalArgumentException("搜索关键词不能为空");
+        }
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户ID无效");
+        }
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -81,6 +100,39 @@ public class MerchantServiceImpl implements MerchantService {
     public List<Merchant> filterMerchants(Double minRating, Double maxRating,
                                           Double minPrice, Double maxPrice,
                                           Double minAverageCost, Double maxAverageCost) {
+        // 评分范围校验 (0-5)
+        if (minRating != null && (minRating < 0 || minRating > 5)) {
+            throw new IllegalArgumentException("最小评分必须在0到5之间");
+        }
+        if (maxRating != null && (maxRating < 0 || maxRating > 5)) {
+            throw new IllegalArgumentException("最大评分必须在0到5之间");
+        }
+        if (minRating != null && maxRating != null && minRating > maxRating) {
+            throw new IllegalArgumentException("最小评分不能大于最大评分");
+        }
+
+        // 价格范围校验
+        if (minPrice != null && minPrice < 0) {
+            throw new IllegalArgumentException("最低价格不能为负数");
+        }
+        if (maxPrice != null && maxPrice < 0) {
+            throw new IllegalArgumentException("最高价格不能为负数");
+        }
+        if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+            throw new IllegalArgumentException("最低价格不能高于最高价格");
+        }
+
+        // 人均消费范围校验
+        if (minAverageCost != null && minAverageCost < 0) {
+            throw new IllegalArgumentException("最低人均消费不能为负数");
+        }
+        if (maxAverageCost != null && maxAverageCost < 0) {
+            throw new IllegalArgumentException("最高人均消费不能为负数");
+        }
+        if (minAverageCost != null && maxAverageCost != null && minAverageCost > maxAverageCost) {
+            throw new IllegalArgumentException("最低人均消费不能高于最高人均消费");
+        }
+        
         // 动态构建Specification
         Specification<Merchant> spec = Specification.where(null);
 
