@@ -412,14 +412,14 @@ export default {
 .filter-content {
   padding: 15px;
   border: 1px solid #ddd;
-  border-top: none;
   background: white;
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
   display: flex;
   gap: 10px;
   width: 100%;
   min-height: 60px;
-  margin-bottom: 20px; /* 添加底部间距，让下一个按钮有空间 */
+  margin-top: 5px;
+  margin-bottom: 20px; /* 合并之前的margin-bottom设置 */
 }
 
 .filter-group:last-child {
