@@ -1,7 +1,11 @@
 <template>
   <div class="explore-page">
     <div class="top-bar">
-      <button class="back-button" @click="goBack">返回主页</button>
+      <!-- 根据搜索状态显示不同的返回按钮 -->
+      <button v-if="!searchKeyword" class="back-button" @click="goBack">返回主页</button>
+      <button v-else class="back-button" @click="resetSearch">
+        <span>←</span> 返回首页
+      </button>
     </div>
     
     <div class="explore-container">
@@ -11,10 +15,16 @@
           <input 
             type="text" 
             v-model="searchKeyword"
-            @input="handleSearch"
+            @keyup.enter="handleSearch"
             placeholder="搜索商家（如：火锅、奶茶）"
           >
+          <button class="search-button" @click="handleSearch">
+            搜索
+          </button>
         </div>
+        
+        <!-- 移除这里的返回按钮 -->
+        
         <!-- 搜索历史 -->
         <div class="search-history" v-if="searchHistory.length > 0">
           <span class="history-title">搜索历史：</span>
@@ -154,7 +164,7 @@ export default {
     saveSearchHistory(keyword) {
       if (!this.searchHistory.includes(keyword)) {
         this.searchHistory.unshift(keyword);
-        if (this.searchHistory.length > 5) {
+        if (this.searchHistory.length > 10) {  // 将 5 改为 10
           this.searchHistory.pop();
         }
         localStorage.setItem('searchHistory', JSON.stringify(this.searchHistory));
@@ -289,7 +299,11 @@ export default {
       this.$router.replace('/').then(() => {
         window.location.reload();
       });
-    }
+    },
+    resetSearch() {
+      this.searchKeyword = '';
+      this.loadInitialData();
+    },
   },
   watch: {
     filters: {
@@ -329,11 +343,30 @@ export default {
   margin-bottom: 20px;
 }
 
+.search-box {
+  display: flex;
+  gap: 10px;
+}
+
 .search-box input {
-  width: 100%;
+  flex: 1;
   padding: 10px;
   border: 1px solid #ddd;
   border-radius: 4px;
+}
+
+.search-button {
+  padding: 10px 20px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.search-button:hover {
+  background-color: #45a049;
 }
 
 .search-history {
@@ -484,5 +517,33 @@ export default {
 .sort-panel select:focus {
   border-color: #4CAF50;
   box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.1);
+}
+
+.search-result-header {
+  margin: 15px 0;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.return-button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 15px;
+  background-color: #f5f5f5;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #666;
+  transition: all 0.3s;
+}
+
+.return-button:hover {
+  background-color: #e8e8e8;
+  color: #333;
+}
+
+.return-button span {
+  font-size: 18px;
 }
 </style>
