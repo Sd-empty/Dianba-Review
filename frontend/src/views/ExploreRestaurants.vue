@@ -138,23 +138,6 @@ export default {
       this.filteredMerchants = merchants;
       this.applyFiltersAndSort();
     },
-
-    applyFiltersAndSort() {
-      // 先进行搜索
-      let result = this.searchKeyword ? 
-        searchMerchants(this.searchKeyword) : 
-        this.merchants;
-
-      // 应用筛选
-      result = filterMerchants({
-        rating: this.filters.rating,
-        price: this.filters.price,
-        averageCost: this.filters.averageCost
-      });
-
-      // 应用排序
-      this.filteredMerchants = sortMerchants(result, this.sortBy);
-    },
     handleSearch() {
       if (this.searchKeyword.trim()) {
         this.saveSearchHistory(this.searchKeyword);
