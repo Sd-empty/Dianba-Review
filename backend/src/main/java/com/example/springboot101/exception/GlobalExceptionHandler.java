@@ -1,6 +1,5 @@
 package com.example.springboot101.exception;
 
-import com.example.springboot101.controller.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -47,11 +46,4 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
-    // 其他通用异常
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleException(Exception ex) {
-        logger.error("系统发生未处理异常", ex);
-        ApiResponse<Void> response = ApiResponse.error(500, "系统内部错误，请联系管理员");
-        return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
 }
