@@ -17,6 +17,7 @@
 import PageLayout from '../components/PageLayout.vue';
 import ComingSoonMessage from '../components/ComingSoonMessage.vue';
 import BackButton from '../components/BackButton.vue';
+import axios from 'axios';
 
 export default {
   name: 'RateMerchant',
@@ -35,14 +36,23 @@ export default {
     this.checkLoginStatus();
   },
   methods: {
-    checkLoginStatus() {
-      const token = localStorage.getItem('token');
-      if (token) {
-        this.isLoggedIn = true;
-        // 从localStorage获取用户名，或者从token解析
-        this.username = localStorage.getItem('rememberedUser') || '用户';
-      } else {
+    async checkLoginStatus() {
+      try {
+        const response = await axios.get('/api/auth/check', {
+          withCredentials: true
+        });
+        
+        if (response.data.code === 200 && response.data.data) {
+          this.isLoggedIn = response.data.data.isLoggedIn;
+          this.username = response.data.data.username || '用户';
+        } else {
+          this.isLoggedIn = false;
+          this.$router.push('/login');
+        }
+      } catch (error) {
+        console.error('获取登录状态失败:', error);
         this.isLoggedIn = false;
+        this.$router.push('/login');
       }
     },
     logout() {

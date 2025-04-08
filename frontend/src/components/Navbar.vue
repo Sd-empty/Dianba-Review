@@ -26,6 +26,8 @@
 </template>
 
 <script>
+import axios from 'axios';
+
 export default {
   name: 'Navbar',
   props: {
@@ -39,8 +41,18 @@ export default {
     }
   },
   methods: {
-    logout() {
-      this.$emit('logout');
+    async logout() {
+      try {
+        // 调用登出API
+        await axios.post('/api/auth/logout', {}, {
+          withCredentials: true
+        });
+        
+        // 通知父组件用户已登出
+        this.$emit('logout');
+      } catch (error) {
+        console.error('登出错误:', error);
+      }
     }
   }
 }
