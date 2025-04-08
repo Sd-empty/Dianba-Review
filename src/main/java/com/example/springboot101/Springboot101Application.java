@@ -1,13 +1,7 @@
-package com.example.springboot101;
-
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-
 @SpringBootApplication
+@EnableJpaRepositories
 public class Springboot101Application {
-
     public static void main(String[] args) {
         SpringApplication.run(Springboot101Application.class, args);
     }
-
 }

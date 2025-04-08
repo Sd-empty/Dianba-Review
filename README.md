@@ -1,28 +1,17 @@
-# 13th_group
+# 13th_group 项目
 
-## 代码框架
+这是一个前后端分离的Web应用项目。
 
-### 前端部分
+## 项目结构
 
-以下为代码结构：
+- `backend/` - Spring Boot后端项目
+- `frontend/` - Vue.js前端项目
 
-- src/
-  - main/
-    - resources/
-      -  static/	(静态资源根目录)
-        - css/ 	(样式文件目录）
-          - style.css 	(全局样式）
-        -  js/       (JavaScript文件目录)
-          - index.js	(首页相关功能)
-          - login.js 	(登录相关功能）
-          - register.js     (注册相关功能)
-        - index.html
-        - login.html
-        - register.html
+## 后端部分
 
-### 后端部分
+### 代码框架
 
-以下是代码结构：  
+以下是后端代码结构：  
 
 - src/
     - main/
@@ -32,6 +21,7 @@
                     - KaptchaConfig
                     - SecurityConfig
                     - WebSecurityConfig
+                    - CorsConfig
                 - controller/（定义接口，处理HTTP请求和响应）
                     - AuthController
                     - CaptchaController
@@ -43,10 +33,9 @@
                     - GlobalExceptionHandler
                     - InvalidPasswordException
                     - InvalidUsernameException
-                    - PasswordIncorrectException
-                    - UsernameAlreadyExistsException
                     - UserNotFoundException
-                - repository/（数据访问层（DAO），直接操作数据库）
+                    - UsernameAlreadyExistsException
+                - repository/（数据访问层，负责与数据库交互）
                     - UserRepository
                 - service/（业务逻辑层，处理核心业务规则）
                     - impl/
@@ -55,3 +44,31 @@
                 - util/（存放工具类）
                     - JWTUtil
                 - Springboot101Application 
+
+## 前端部分
+
+以下为前端代码结构：
+
+- src/
+    - assets/
+        - css/
+            - style.css
+    - components/
+        - 各种Vue组件
+    - views/
+        - Home.vue
+        - Login.vue
+        - Register.vue
+    - router/
+        - index.js
+    - App.vue
+    - main.js
+
+## 开发指南
+
+### 后端开发
+
+```bash
+cd backend
+./mvnw spring-boot:run
+```
