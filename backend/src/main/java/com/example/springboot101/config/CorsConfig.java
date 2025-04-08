@@ -14,7 +14,7 @@ public class CorsConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         CorsConfiguration config = new CorsConfiguration();
         
-        // 允许跨域的源
+        // 允许跨域的源 - 确保这些是精确的源，不要使用通配符
         config.addAllowedOrigin("http://localhost:5173"); // 默认的 Vite 开发服务器地址
         config.addAllowedOrigin("http://localhost:3000"); // 如果您使用的是其他端口
         config.addAllowedOrigin("http://127.0.0.1:5173"); // 使用 IP 地址访问
@@ -25,7 +25,7 @@ public class CorsConfig {
         // 允许跨域的头信息
         config.addAllowedHeader("*");
         
-        // 允许携带凭证信息（如Cookie）
+        // 允许携带凭证信息（如Cookie）- 这一行非常重要
         config.setAllowCredentials(true);
         
         // 预检请求的有效期，单位为秒

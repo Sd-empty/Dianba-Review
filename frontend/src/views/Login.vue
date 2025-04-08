@@ -97,6 +97,7 @@ export default {
     }
   },
   methods: {
+    // 在 methods 对象中的 login 方法中修改
     async login() {
       if (!this.username || !this.password) {
         this.message = '请输入用户名和密码';
@@ -112,27 +113,26 @@ export default {
         const params = new URLSearchParams();
         params.append('username', this.username);
         params.append('password', this.password);
+        params.append('rememberMe', this.rememberMe); // 添加记住我参数
         
         const response = await axios.post('/api/auth/login', params, {
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded'
-          }
+          },
+          withCredentials: true // 允许跨域请求携带cookie
         });
 
         if (response.data.code === 200) {
           this.message = '登录成功，即将跳转到首页';
           this.messageType = 'success';
           
-          localStorage.setItem('token', response.data.token);
-          if (this.rememberMe) {
-            localStorage.setItem('rememberedUser', this.username);
-          } else {
-            localStorage.removeItem('rememberedUser');
-          }
-          
+          // 确保在跳转前有足够的时间让 Cookie 被设置
           setTimeout(() => {
-            this.$router.push('/');
-          }, 1000);
+            console.log('准备跳转到首页');
+            this.$router.push('/').catch(err => {
+              console.error('路由跳转错误:', err);
+            });
+          }, 1500); // 增加延迟时间到1.5秒
         } else {
           // 处理后端返回的非200状态码
           this.message = response.data.msg || '登录失败，请稍后再试';
@@ -155,11 +155,19 @@ export default {
       } finally {
         this.isLoading = false;
       }
+    },
+    
+    // 获取cookie的辅助方法
+    getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) return parts.pop().split(';').shift();
+      return null;
     }
   },
   mounted() {
-    // 检查是否有记住的用户名
-    const rememberedUser = localStorage.getItem('rememberedUser');
+    // 从cookie中获取记住的用户名，而不是localStorage
+    const rememberedUser = this.getCookie('remembered_user');
     if (rememberedUser) {
       this.username = rememberedUser;
       this.rememberMe = true;

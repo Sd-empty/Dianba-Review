@@ -92,4 +92,16 @@ public class UserServiceImpl implements UserService {
         String sessionCaptcha = (String) request.getSession().getAttribute("captcha");
         return captcha != null && captcha.equals(sessionCaptcha);
     }
+    
+    // 实现验证token的方法
+    @Override
+    public boolean validateToken(String token) {
+        return JwtUtil.validateToken(token);
+    }
+    
+    // 实现从token获取用户名的方法
+    @Override
+    public String getUsernameFromToken(String token) {
+        return JwtUtil.parseToken(token);
+    }
 }

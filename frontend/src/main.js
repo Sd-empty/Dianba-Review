@@ -5,15 +5,17 @@ import App from './App.vue'
 import router from './router'
 import axios from 'axios'
 
-// 添加请求拦截器
+// 配置axios默认设置
+axios.defaults.withCredentials = true; // 确保所有请求都携带cookie
+
+// 添加请求拦截器 - 不再从localStorage获取token
 axios.interceptors.request.use(
   config => {
-    // 从localStorage获取token
-    const token = localStorage.getItem('token')
-    if (token) {
-      // 如果token存在，则添加到请求头
-      config.headers.Authorization = `Bearer ${token}`
-    }
+    // 不再需要从localStorage获取token
+    // const token = localStorage.getItem('token')
+    // if (token) {
+    //   config.headers.Authorization = `Bearer ${token}`
+    // }
     return config
   },
   error => {
@@ -29,8 +31,9 @@ axios.interceptors.response.use(
   error => {
     // 处理401未授权错误
     if (error.response && error.response.status === 401) {
-      // 清除token
-      localStorage.removeItem('token')
+      // 不再需要清除localStorage中的token
+      // localStorage.removeItem('token')
+      
       // 重定向到登录页
       router.push('/login')
     }

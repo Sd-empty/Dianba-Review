@@ -4,7 +4,7 @@
     <Navbar 
       :isLoggedIn="isLoggedIn" 
       :username="username" 
-      @logout="logout"
+      @logout="handleLogout"
     />
 
     <!-- 主体内容 -->
@@ -24,6 +24,7 @@
 import Navbar from './Navbar.vue';
 import DecorationBubbles from './DecorationBubbles.vue';
 import AppFooter from './Footer.vue';
+import axios from 'axios';
 
 export default {
   name: 'PageLayout',
@@ -42,9 +43,9 @@ export default {
       default: ''
     }
   },
-  emits: ['logout'],
   methods: {
-    logout() {
+    handleLogout() {
+      // 将登出事件传递给父组件
       this.$emit('logout');
     }
   }

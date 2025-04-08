@@ -1,5 +1,4 @@
 <template>
-<<<<<<< HEAD
   <PageLayout 
     :isLoggedIn="isLoggedIn" 
     :username="username" 
@@ -29,67 +28,21 @@
         <div class="module-icon">🚀</div>
         <h3>功能开发</h3>
         <p>探索新功能，体验更多可能</p>
-=======
-  <div class="home-container">
-    <!-- 导航栏 -->
-    <Navbar 
-      :isLoggedIn="isLoggedIn" 
-      :username="username" 
-      @logout="logout"
-    />
-
-    <!-- 主体内容 -->
-    <div class="main-content">
-      <!-- 模块导航 -->
-      <div class="modules-container">
-        <div class="module-card" @click="navigateTo('explore')">
-          <div class="module-icon">🍽️</div>
-          <h3>探索商家</h3>
-          <p>发现附近美食，寻找心仪餐厅</p>
-        </div>
-        
-        <div class="module-card" @click="navigateTo('order')">
-          <div class="module-icon">🛵</div>
-          <h3>来点点霸</h3>
-          <p>在线点餐，美食送到家</p>
-        </div>
-        
-        <div class="module-card" @click="navigateTo('feedback')">
-          <div class="module-icon">💬</div>
-          <h3>提点建议</h3>
-          <p>分享您的体验，帮助我们改进</p>
-        </div>
-        
-        <div class="module-card" @click="navigateTo('feature')">
-          <div class="module-icon">🚀</div>
-          <h3>功能开发</h3>
-          <p>探索新功能，体验更多可能</p>
-        </div>
->>>>>>> f0dd0f41353c52547b570b48b5cc7f90fc92c110
       </div>
     </div>
   </PageLayout>
 </template>
 
 <script>
-<<<<<<< HEAD
 import PageLayout from '../components/PageLayout.vue';
-=======
 import Navbar from '../components/Navbar.vue';
-import DecorationBubbles from '../components/DecorationBubbles.vue';
-import AppFooter from '../components/Footer.vue';
->>>>>>> f0dd0f41353c52547b570b48b5cc7f90fc92c110
+import axios from 'axios';
 
 export default {
   name: 'Home',
   components: {
-<<<<<<< HEAD
-    PageLayout
-=======
-    Navbar,
-    DecorationBubbles,
-    AppFooter
->>>>>>> f0dd0f41353c52547b570b48b5cc7f90fc92c110
+    PageLayout,
+    Navbar
   },
   data() {
     return {
@@ -101,33 +54,49 @@ export default {
     this.checkLoginStatus();
   },
   methods: {
-    checkLoginStatus() {
-      const token = localStorage.getItem('token');
-      if (token) {
-        this.isLoggedIn = true;
-        // 从localStorage获取用户名，或者从token解析
-        this.username = localStorage.getItem('rememberedUser') || '用户';
-      } else {
+    // 修改登录状态检查方法，使用API而不是localStorage
+    async checkLoginStatus() {
+      try {
+        // 调用后端API检查登录状态
+        const response = await axios.get('/api/auth/check', {
+          withCredentials: true // 确保发送cookie
+        });
+        
+        console.log('Home页面登录状态检查:', response.data);
+        
+        if (response.data.code === 200 && response.data.data) {
+          this.isLoggedIn = response.data.data.isLoggedIn;
+          this.username = response.data.data.username || '用户';
+        } else {
+          this.isLoggedIn = false;
+          // 如果未登录，重定向到登录页
+          this.$router.push('/login');
+        }
+      } catch (error) {
+        console.error('获取登录状态失败:', error);
         this.isLoggedIn = false;
+        this.$router.push('/login');
       }
     },
-    logout() {
-      localStorage.removeItem('token');
-      this.isLoggedIn = false;
-      this.$router.push('/login');
+    // 修改登出方法，使用API而不是直接清除localStorage
+    async logout() {
+      try {
+        await axios.post('/api/auth/logout', {}, {
+          withCredentials: true
+        });
+        this.isLoggedIn = false;
+        this.$router.push('/login');
+      } catch (error) {
+        console.error('登出错误:', error);
+      }
     },
     navigateTo(route) {
       switch(route) {
         case 'explore':
           this.$router.push('/explore');
           break;
-<<<<<<< HEAD
         case 'rate':
           this.$router.push('/rate');
-=======
-        case 'order':
-          this.$router.push('/order');
->>>>>>> f0dd0f41353c52547b570b48b5cc7f90fc92c110
           break;
         case 'feedback':
           this.$router.push('/feedback');
@@ -170,37 +139,6 @@ export default {
   box-shadow: 0 15px 35px rgba(106, 17, 203, 0.1);
 }
 
-<<<<<<< HEAD
-=======
-.modules-container {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 30px;
-  max-width: 1200px;
-  margin: 40px auto;
-}
-
-.module-card {
-  background: white;
-  border-radius: 16px;
-  padding: 30px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
-  cursor: pointer;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 250px;
-}
-
-.module-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 15px 35px rgba(106, 17, 203, 0.1);
-}
-
->>>>>>> f0dd0f41353c52547b570b48b5cc7f90fc92c110
 .module-icon {
   font-size: 3rem;
   margin-bottom: 20px;
