@@ -56,6 +56,10 @@
                 ></div>
               </div>
             </div>
+            <!-- 添加密码要求提示 -->
+            <div class="password-requirements">
+              <small>密码要求：长度不小于6位，必须包含数字和字母</small>
+            </div>
           </div>
           
           <div class="form-group">
@@ -191,9 +195,13 @@ export default {
       this.checkFormValidity();
     },
     checkFormValidity() {
+      // 修改密码验证逻辑：长度不小于6位，必须包含数字和字母
+      const hasLetterAndNumber = /[a-zA-Z]/.test(this.password) && /[0-9]/.test(this.password);
+      
       this.isFormValid = this.username.length >= 4 && 
                          this.username.length <= 20 && 
                          this.password.length >= 6 && 
+                         hasLetterAndNumber &&
                          this.captcha.length > 0 &&
                          this.agreeTerms;
     },
@@ -555,5 +563,12 @@ export default {
     width: 100%;
     height: auto;
   }
+}
+
+/* 添加密码要求提示的样式 */
+.password-requirements {
+  font-size: 0.8rem;
+  color: #6c757d;
+  margin-top: 5px;
 }
 </style>

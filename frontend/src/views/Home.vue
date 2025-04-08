@@ -35,11 +35,14 @@
 
 <script>
 import PageLayout from '../components/PageLayout.vue';
+import Navbar from '../components/Navbar.vue';
+import axios from 'axios';
 
 export default {
   name: 'Home',
   components: {
-    PageLayout
+    PageLayout,
+    Navbar
   },
   data() {
     return {
@@ -51,20 +54,41 @@ export default {
     this.checkLoginStatus();
   },
   methods: {
-    checkLoginStatus() {
-      const token = localStorage.getItem('token');
-      if (token) {
-        this.isLoggedIn = true;
-        // 从localStorage获取用户名，或者从token解析
-        this.username = localStorage.getItem('rememberedUser') || '用户';
-      } else {
+    // 修改登录状态检查方法，使用API而不是localStorage
+    async checkLoginStatus() {
+      try {
+        // 调用后端API检查登录状态
+        const response = await axios.get('/api/auth/check', {
+          withCredentials: true // 确保发送cookie
+        });
+        
+        console.log('Home页面登录状态检查:', response.data);
+        
+        if (response.data.code === 200 && response.data.data) {
+          this.isLoggedIn = response.data.data.isLoggedIn;
+          this.username = response.data.data.username || '用户';
+        } else {
+          this.isLoggedIn = false;
+          // 如果未登录，重定向到登录页
+          this.$router.push('/login');
+        }
+      } catch (error) {
+        console.error('获取登录状态失败:', error);
         this.isLoggedIn = false;
+        this.$router.push('/login');
       }
     },
-    logout() {
-      localStorage.removeItem('token');
-      this.isLoggedIn = false;
-      this.$router.push('/login');
+    // 修改登出方法，使用API而不是直接清除localStorage
+    async logout() {
+      try {
+        await axios.post('/api/auth/logout', {}, {
+          withCredentials: true
+        });
+        this.isLoggedIn = false;
+        this.$router.push('/login');
+      } catch (error) {
+        console.error('登出错误:', error);
+      }
     },
     navigateTo(route) {
       switch(route) {
