@@ -3,6 +3,7 @@ package com.example.springboot101.service.impl;
 import com.example.springboot101.entity.Merchant;
 import com.example.springboot101.entity.SearchHistory;
 import com.example.springboot101.entity.User;
+import com.example.springboot101.exception.UserNotFoundException;
 import com.example.springboot101.repository.MerchantRepository;
 import com.example.springboot101.repository.UserRepository;
 import com.example.springboot101.repository.SearchHistoryRepository;
@@ -30,6 +31,17 @@ public class MerchantServiceImpl implements MerchantService {
 
     @Override
     public List<Merchant> searchMerchants(String keyword,String sortBy) {
+        // 参数校验
+        if (keyword == null || keyword.trim().isEmpty()) {
+            throw new IllegalArgumentException("搜索关键词不能为空");
+        }
+
+        // 验证排序方式是否合法
+        List<String> validSortOptions = List.of("rating", "averagecost", "default");
+        if (!validSortOptions.contains(sortBy.toLowerCase())) {
+            throw new IllegalArgumentException("无效的排序方式: " + sortBy + "，支持的排序方式包括: " + String.join(", ", validSortOptions));
+        }
+
         // 使用关键词模糊查询商家的名称或类别
         List<Merchant> merchants = merchantRepository.findByNameContainingOrCategoryContaining(keyword);
 
@@ -55,8 +67,16 @@ public class MerchantServiceImpl implements MerchantService {
 
     @Override
     public void saveSearchHistory(String keyword, Long userId) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            throw new IllegalArgumentException("搜索关键词不能为空");
+        }
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户ID无效");
+        }
+
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("无法找到ID为" + userId + "的用户"));
 
         // 创建新的搜索历史记录
         SearchHistory history = new SearchHistory();
@@ -81,6 +101,7 @@ public class MerchantServiceImpl implements MerchantService {
     public List<Merchant> filterMerchants(Double minRating, Double maxRating,
                                           Double minPrice, Double maxPrice,
                                           Double minAverageCost, Double maxAverageCost) {
+
         // 动态构建Specification
         Specification<Merchant> spec = Specification.where(null);
 
