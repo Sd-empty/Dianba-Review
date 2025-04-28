@@ -12,51 +12,137 @@ public class Coupon {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = 50)
     private String title;
+
+    @Column(length = 200)
+    private String description;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CouponType type;
 
-    private BigDecimal threshold;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal threshold; // 使用门槛
 
-    @Column(name = "max_discount")
-    private BigDecimal maxDiscount;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal maxDiscount; // 最大抵扣金额
 
-    private String category;
+    @Column(length = 20)
+    private String applicableCategory; // 适用品类
 
-    @Column(name = "merchant_id")
-    private Long merchantId;
+    @Column
+    private Long applicableMerchant; // 适用商户ID
 
-    @Column(name = "expire_at")
-    private LocalDateTime expireAt;
+    @Column
+    private LocalDateTime expireTime; // 截止时间
 
-    // 无参构造器（JPA要求）
-    public Coupon() {}
+    @Column
+    private Integer validHours; // 有效小时数（领取后）
 
-    //----------------- Getter & Setter -----------------
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    @Column
+    private Integer totalQuota; // 发放总量
 
-    public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
+    @Column
+    private Integer userLimit; // 每人限领
 
-    public CouponType getType() { return type; }
-    public void setType(CouponType type) { this.type = type; }
+    public Coupon() {
+    }
 
-    public BigDecimal getThreshold() { return threshold; }
-    public void setThreshold(BigDecimal threshold) { this.threshold = threshold; }
+    public Long getId() {
+        return id;
+    }
 
-    public BigDecimal getMaxDiscount() { return maxDiscount; }
-    public void setMaxDiscount(BigDecimal maxDiscount) { this.maxDiscount = maxDiscount; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public String getCategory() { return category; }
-    public void setCategory(String category) { this.category = category; }
+    public String getTitle() {
+        return title;
+    }
 
-    public Long getMerchantId() { return merchantId; }
-    public void setMerchantId(Long merchantId) { this.merchantId = merchantId; }
+    public void setTitle(String title) {
+        this.title = title;
+    }
 
-    public LocalDateTime getExpireAt() { return expireAt; }
-    public void setExpireAt(LocalDateTime expireAt) { this.expireAt = expireAt; }
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public CouponType getType() {
+        return type;
+    }
+
+    public void setType(CouponType type) {
+        this.type = type;
+    }
+
+    public BigDecimal getThreshold() {
+        return threshold;
+    }
+
+    public void setThreshold(BigDecimal threshold) {
+        this.threshold = threshold;
+    }
+
+    public BigDecimal getMaxDiscount() {
+        return maxDiscount;
+    }
+
+    public void setMaxDiscount(BigDecimal maxDiscount) {
+        this.maxDiscount = maxDiscount;
+    }
+
+    public String getApplicableCategory() {
+        return applicableCategory;
+    }
+
+    public void setApplicableCategory(String applicableCategory) {
+        this.applicableCategory = applicableCategory;
+    }
+
+    public Long getApplicableMerchant() {
+        return applicableMerchant;
+    }
+
+    public void setApplicableMerchant(Long applicableMerchant) {
+        this.applicableMerchant = applicableMerchant;
+    }
+
+    public LocalDateTime getExpireTime() {
+        return expireTime;
+    }
+
+    public void setExpireTime(LocalDateTime expireTime) {
+        this.expireTime = expireTime;
+    }
+
+    public Integer getValidHours() {
+        return validHours;
+    }
+
+    public void setValidHours(Integer validHours) {
+        this.validHours = validHours;
+    }
+
+    public Integer getTotalQuota() {
+        return totalQuota;
+    }
+
+    public void setTotalQuota(Integer totalQuota) {
+        this.totalQuota = totalQuota;
+    }
+
+    public Integer getUserLimit() {
+        return userLimit;
+    }
+
+    public void setUserLimit(Integer userLimit) {
+        this.userLimit = userLimit;
+    }
+
 }

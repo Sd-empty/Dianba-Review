@@ -1,15 +1,29 @@
 package com.example.springboot101.repository;
 
 import com.example.springboot101.entity.UserCoupon;
-import com.example.springboot101.entity.CouponStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
 import java.util.List;
 
+@Repository
 public interface UserCouponRepository extends JpaRepository<UserCoupon, Long> {
 
-    // 根据用户ID和状态查询优惠券（用于卡包展示）
-    List<UserCoupon> findByUserIdAndStatus(Long userId, CouponStatus status);
+    /**
+     * 查询用户可用优惠券
+     * @param userId 用户ID
+     * @return 未使用且未过期的优惠券列表
+     */
+    @Query("SELECT uc FROM UserCoupon uc WHERE uc.id = ?1 AND uc.status = 'UNUSED' AND (uc.expireAt IS NULL OR uc.expireAt > CURRENT_TIMESTAMP)")
+    List<UserCoupon> findAvailableCoupons(Long userId);
 
-    // 统计用户对某券的领取数量（用于领取限制校验）
-    Long countByUserIdAndCouponId(Long userId, Long couponId);
+    /**
+     * 标记优惠券为已使用
+     * @param couponId 用户券关系ID
+     */
+    @Modifying
+    @Query("UPDATE UserCoupon uc SET uc.status = 'USED' WHERE uc.id = ?1")
+    void markAsUsed(Long couponId);
 }

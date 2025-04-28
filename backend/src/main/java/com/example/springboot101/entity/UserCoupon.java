@@ -11,46 +11,71 @@ public class UserCoupon {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(nullable = false)
+    private Long userId;
 
-    @ManyToOne
-    @JoinColumn(name = "coupon_id", nullable = false)
-    private Coupon coupon;
+    @Column(nullable = false)
+    private Long couponId;
+
+    @Column(nullable = false)
+    private LocalDateTime claimTime; // 领取时间
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private CouponStatus status;
+    private CouponStatus status = CouponStatus.UNUSED;
 
+    @Column
+    private LocalDateTime expireTime; // 计算后的过期时间
 
-    @Column(name = "used_time")
-    private LocalDateTime usedTime;
-
-    @Column(name = "expire_at", nullable = false)
-    private LocalDateTime expireAt;
-
-    // 无参构造器
     public UserCoupon() {}
 
-    //----------------- Getter & Setter -----------------
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    // Getter & Setter...
 
-    public User getUser() { return user; }
-    public void setUser(User user) { this.user = user; }
+    public Long getId() {
+        return id;
+    }
 
-    public Coupon getCoupon() { return coupon; }
-    public void setCoupon(Coupon coupon) { this.coupon = coupon; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public CouponStatus getStatus() { return status; }
-    public void setStatus(CouponStatus status) { this.status = status; }
+    public Long getUserId() {
+        return userId;
+    }
 
+    public void setUserId(Long userId) {
+        this.userId = userId;
+    }
 
-    public LocalDateTime getUsedTime() { return usedTime; }
-    public void setUsedTime(LocalDateTime usedTime) { this.usedTime = usedTime; }
+    public Long getCouponId() {
+        return couponId;
+    }
 
-    public LocalDateTime getExpireAt() { return expireAt; }
-    public void setExpireAt(LocalDateTime expireAt) { this.expireAt = expireAt; }
+    public void setCouponId(Long couponId) {
+        this.couponId = couponId;
+    }
 
+    public LocalDateTime getClaimTime() {
+        return claimTime;
+    }
+
+    public void setClaimTime(LocalDateTime claimTime) {
+        this.claimTime = claimTime;
+    }
+
+    public CouponStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(CouponStatus status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getExpireTime() {
+        return expireTime;
+    }
+
+    public void setExpireTime(LocalDateTime expireTime) {
+        this.expireTime = expireTime;
+    }
 }
