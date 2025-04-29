@@ -4,6 +4,7 @@ import com.example.springboot101.entity.*;
 import com.example.springboot101.event.OrderCreatedEvent;
 import com.example.springboot101.repository.*;
 import com.example.springboot101.strategy.CouponStrategy;
+import com.example.springboot101.strategy.CouponStrategyFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -29,8 +30,10 @@ public class OrderService {
     private DealPackageRepository dealPackageRepository;
     @Autowired
     private UserCouponRepository userCouponRepository;
+    /*@Autowired
+    private CouponStrategy couponStrategy;*/
     @Autowired
-    private CouponStrategy couponStrategy;
+    private CouponStrategyFactory couponStrategyFactory; // 注入策略工厂
     @Autowired
     private ApplicationEventPublisher eventPublisher;
 
@@ -83,10 +86,13 @@ public class OrderService {
         return userCoupon;
     }
 
-    private BigDecimal calculateFinalAmount(BigDecimal original, UserCoupon coupon) {
-        return coupon != null ?
-                couponStrategy.calculateDiscount(original, coupon.getCoupon()) :
-                original;
+    private BigDecimal calculateFinalAmount(BigDecimal original, UserCoupon userCoupon) {
+        if (userCoupon == null) return original;
+
+        Coupon coupon = userCoupon.getCoupon();
+        // 通过工厂获取具体策略
+        CouponStrategy strategy = couponStrategyFactory.getStrategy(coupon);
+        return strategy.calculate(original, coupon);
     }
 
     /**

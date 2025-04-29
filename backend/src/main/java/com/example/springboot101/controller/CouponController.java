@@ -56,6 +56,6 @@ public class CouponController {
     @PreAuthorize("isAuthenticated()")
     public Response getMyCoupons(
             @AuthenticationPrincipal User user) {
-        return new Response(200, "查询成功", couponService.getUserCoupons(user.getId()));
+        return new Response(200, "查询成功", couponService.getUserCoupons(user.getId()).toString());
     }
 }

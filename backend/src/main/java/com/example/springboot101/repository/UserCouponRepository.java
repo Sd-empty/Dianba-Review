@@ -26,4 +26,6 @@ public interface UserCouponRepository extends JpaRepository<UserCoupon, Long> {
     @Modifying
     @Query("UPDATE UserCoupon uc SET uc.status = 'USED' WHERE uc.id = ?1")
     void markAsUsed(Long couponId);
+
+    Integer countByCouponId(Long id);
 }

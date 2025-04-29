@@ -41,7 +41,7 @@ public class CouponService {
         }
 
         // 获取券模板并校验发放限制
-        Coupon template = couponRepository.findByType(type.name())
+        Coupon template = couponRepository.findByType(type)
                 .stream()
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("无效券类型"));

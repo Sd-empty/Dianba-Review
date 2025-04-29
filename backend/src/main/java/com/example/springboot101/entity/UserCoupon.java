@@ -17,6 +17,12 @@ public class UserCoupon {
     @Column(nullable = false)
     private Long couponId;
 
+    // 新增关联字段
+    // 修正为多对一关联
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "couponId", insertable = false, updatable = false)
+    private Coupon coupon;
+
     @Column(nullable = false)
     private LocalDateTime claimTime; // 领取时间
 
@@ -77,5 +83,9 @@ public class UserCoupon {
 
     public void setExpireTime(LocalDateTime expireTime) {
         this.expireTime = expireTime;
+    }
+
+    public Coupon getCoupon() {
+        return coupon;
     }
 }

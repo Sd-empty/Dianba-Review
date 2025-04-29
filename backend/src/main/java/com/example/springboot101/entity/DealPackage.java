@@ -26,6 +26,9 @@ public class DealPackage {
     @Column(nullable = false)
     private Integer sales = 0; // 销量
 
+    @Column(nullable = false)
+    private String category;
+
     @Column(length = 200)
     private String applicableStores; // 适用门店ID（逗号分隔）
 
@@ -88,5 +91,13 @@ public class DealPackage {
 
     public void setApplicableStores(String applicableStores) {
         this.applicableStores = applicableStores;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 }

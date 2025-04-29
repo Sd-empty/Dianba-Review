@@ -31,6 +31,6 @@ public class DealPackageController {
     @GetMapping("/{id}/sales")
     public Response getSales(
             @PathVariable Long id) {
-        return new Response(200, "查询成功", dealPackageService.getSales(id));
+        return new Response(200, "查询成功", dealPackageService.getSales(id).toString());
     }
 }

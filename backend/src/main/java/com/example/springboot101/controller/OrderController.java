@@ -64,7 +64,7 @@ public class OrderController {
             @AuthenticationPrincipal User user,
             @PathVariable Long id) {
         Order order = orderService.getOrder(user.getId(), id);
-        return new Response(200, "查询成功", order);
+        return new Response(200, "查询成功", order.toString());
     }
 
     /**

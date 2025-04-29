@@ -2,6 +2,7 @@ package com.example.springboot101.service;
 
 import com.example.springboot101.entity.*;
 import com.example.springboot101.repository.*;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -37,7 +38,7 @@ public class VoucherService {
         Voucher voucher = new Voucher();
         voucher.setOrderId(orderId);
         voucher.setCode(voucherRepository.generateUniqueCode());
-        voucher.setQrCode(qrCodeUtil.generateQRCode(voucher.getCode()));
+       // voucher.setQrCode(qrCodeUtil.generateQRCode(voucher.getCode()));
         voucher.setStatus(VoucherStatus.UNUSED);
         return voucherRepository.save(voucher);
     }
@@ -53,6 +54,6 @@ public class VoucherService {
         Order order = orderRepository.findById(orderId)
                 .filter(o -> o.getUserId().equals(userId))
                 .orElseThrow(SecurityException::new);
-        return voucherRepository.findByOrderId(orderId).get(0);
+        return voucherRepository.findByOrderId(orderId).getFirst();
     }
 }

@@ -10,7 +10,7 @@ public class Coupon {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Long couponId;
 
     @Column(nullable = false, length = 50)
     private String title;
@@ -27,6 +27,15 @@ public class Coupon {
 
     @Column(precision = 10, scale = 2)
     private BigDecimal maxDiscount; // 最大抵扣金额
+
+    // 针对特定优惠券类型的字段
+    // 这是针对打折类
+    @Column(nullable = false)
+    private float discountRate;
+
+    //这是针对秒杀类
+    @Column(nullable = false)
+    private BigDecimal fixedPrice;//
 
     @Column(length = 20)
     private String applicableCategory; // 适用品类
@@ -50,11 +59,11 @@ public class Coupon {
     }
 
     public Long getId() {
-        return id;
+        return couponId;
     }
 
     public void setId(Long id) {
-        this.id = id;
+        this.couponId = id;
     }
 
     public String getTitle() {
@@ -95,6 +104,22 @@ public class Coupon {
 
     public void setMaxDiscount(BigDecimal maxDiscount) {
         this.maxDiscount = maxDiscount;
+    }
+
+    public BigDecimal getDiscountRate() {
+        return BigDecimal.valueOf(discountRate);
+    }
+
+    public void setDiscountRate(float discountRate) {
+        this.discountRate = discountRate;
+    }
+
+    public BigDecimal getFixedPrice() {
+        return fixedPrice;
+    }
+
+    public void setFixedPrice(BigDecimal fixedPrice) {
+        this.fixedPrice = fixedPrice;
     }
 
     public String getApplicableCategory() {

@@ -2,6 +2,7 @@ package com.example.springboot101.service;
 
 import com.example.springboot101.entity.DealPackage;
 import com.example.springboot101.repository.DealPackageRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

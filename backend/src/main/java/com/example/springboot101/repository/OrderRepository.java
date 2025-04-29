@@ -15,4 +15,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      * @return 用户历史订单列表（按时间倒序）
      */
     List<Order> findByUserIdOrderByCreateTimeDesc(Long userId);
+
+    // 新增：检查用户是否存在历史订单
+    boolean existsByUserId(Long userId);
 }
