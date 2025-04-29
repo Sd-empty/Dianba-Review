@@ -21,7 +21,7 @@ public class VoucherService {
     private VoucherRepository voucherRepository;
     @Autowired
     private OrderRepository orderRepository;
-    @Autowired
+    //@Autowired
     //private QRCodeUtil qrCodeUtil;
 
     /**
