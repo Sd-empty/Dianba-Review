@@ -5,6 +5,7 @@ import com.example.springboot101.event.OrderCreatedEvent;
 import com.example.springboot101.repository.*;
 import com.example.springboot101.strategy.CouponStrategy;
 import com.example.springboot101.strategy.CouponStrategyFactory;
+import com.example.springboot101.validation.CouponValidator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 订单业务服务实现
@@ -36,6 +38,9 @@ public class OrderService {
     private CouponStrategyFactory couponStrategyFactory; // 注入策略工厂
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+
+    @Autowired
+    private List<CouponValidator> couponValidators; // Spring 会自动收集所有实现类
 
     /**
      * 创建订单核心方法
@@ -83,6 +88,16 @@ public class OrderService {
             throw new IllegalArgumentException("优惠券不属于该用户");
         }
         // 其他校验逻辑...
+        // 这里要用到校验模块的内容了
+        // 获取优惠券实体和原始金额
+        Coupon coupon = userCoupon.getCoupon();
+        BigDecimal originalAmount = dealPackage.getPrice(); // 原始金额
+
+        // 执行校验链
+        for (CouponValidator validator : couponValidators) {
+            validator.validate(coupon, dealPackage, originalAmount);
+        }
+
         return userCoupon;
     }
 

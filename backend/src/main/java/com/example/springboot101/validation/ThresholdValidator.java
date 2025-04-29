@@ -2,13 +2,17 @@
 package com.example.springboot101.validation;
 
 import com.example.springboot101.entity.Coupon;
+import com.example.springboot101.entity.DealPackage;
 import com.example.springboot101.entity.Order;
+
+import java.math.BigDecimal;
 
 public class ThresholdValidator implements CouponValidator {
     @Override
-    public void validate(Coupon coupon, Order order) {
-        if (coupon.getThreshold() != null &&
-                order.getAmount().compareTo(coupon.getThreshold()) < 0) {
+    public void validate(Coupon coupon, DealPackage dealPackage, BigDecimal originalAmount) {
+        // 使用原始金额校验门槛
+        if (coupon.getThreshold() != null
+                && originalAmount.compareTo(coupon.getThreshold()) < 0) {
             throw new IllegalArgumentException("未达到使用门槛");
         }
     }
