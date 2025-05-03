@@ -30,11 +30,11 @@ public class Coupon {
 
     // 针对特定优惠券类型的字段
     // 这是针对打折类
-    @Column(nullable = false)
+    @Column(nullable = true)
     private float discountRate;
 
     //这是针对秒杀类
-    @Column(nullable = false)
+    @Column(nullable = true)
     private BigDecimal fixedPrice;//
 
     @Column(length = 20)
@@ -57,6 +57,105 @@ public class Coupon {
 
     public Coupon() {
     }
+
+    // 添加静态 builder() 方法
+    public static CouponBuilder builder() {
+        return new CouponBuilder();
+    }
+
+    // 新增静态建造者类
+    public static class CouponBuilder {
+        private final Coupon coupon = new Coupon();
+
+        // 强制设置必填字段
+        public CouponBuilder setTitle(String title) {
+            coupon.setTitle(title);
+            return this;
+        }
+
+        public CouponBuilder setType(CouponType type) {
+            coupon.setType(type);
+            return this;
+        }
+
+        // 可选字段的链式方法
+        public CouponBuilder setThreshold(BigDecimal threshold) {
+            coupon.setThreshold(threshold);
+            return this;
+        }
+
+        public CouponBuilder setMaxDiscount(BigDecimal maxDiscount) {
+            coupon.setMaxDiscount(maxDiscount);
+            return this;
+        }
+
+        public CouponBuilder setDiscountRate(float discountRate) {
+            coupon.setDiscountRate(discountRate);
+            return this;
+        }
+
+        public CouponBuilder setFixedPrice(BigDecimal fixedPrice) {
+            coupon.setFixedPrice(fixedPrice);
+            return this;
+        }
+
+        public CouponBuilder setApplicableCategory(String category) {
+            coupon.setApplicableCategory(category);
+            return this;
+        }
+
+        public CouponBuilder setApplicableMerchant(Long merchantId) {
+            coupon.setApplicableMerchant(merchantId);
+            return this;
+        }
+
+        public CouponBuilder setExpireTime(LocalDateTime expireTime) {
+            coupon.setExpireTime(expireTime);
+            return this;
+        }
+
+        public CouponBuilder setValidHours(Integer hours) {
+            coupon.setValidHours(hours);
+            return this;
+        }
+
+        public CouponBuilder setTotalQuota(Integer quota) {
+            coupon.setTotalQuota(quota);
+            return this;
+        }
+
+        public CouponBuilder setUserLimit(Integer limit) {
+            coupon.setUserLimit(limit);
+            return this;
+        }
+
+        // 构建时校验必填字段
+        public Coupon build() {
+            if (coupon.getTitle() == null || coupon.getType() == null) {
+                throw new IllegalArgumentException("优惠券标题和类型是必填项");
+            }
+            // 根据类型校验字段
+            switch (coupon.getType()) {
+                case DISCOUNT:
+                    if (coupon.getDiscountRate().equals(0)) {
+                        throw new IllegalArgumentException("折扣券必须设置折扣率");
+                    }
+                    break;
+                case TARGET:
+                    if (coupon.getFixedPrice() == null) {
+                        throw new IllegalArgumentException("固定金额券必须设置目标价格");
+                    }
+                    break;
+                case FIXED:
+                    if (coupon.getMaxDiscount() == null) {
+                        throw new IllegalArgumentException("满减券必须设置最大抵扣金额");
+                    }
+                    break;
+            }
+            return coupon;
+        }
+    }
+
 
     public Long getId() {
         return couponId;
