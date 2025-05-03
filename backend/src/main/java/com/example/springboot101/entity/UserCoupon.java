@@ -11,16 +11,16 @@ public class UserCoupon {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(name = "user_id",nullable = false)  // 显式指定数据库列名
     private Long userId;
 
-    @Column(nullable = false)
+    @Column(name = "coupon_id", nullable = false)
     private Long couponId;
 
     // 新增关联字段
     // 修正为多对一关联
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "couponId", insertable = false, updatable = false)
+    @JoinColumn(name = "coupon_id", insertable = false, updatable = false)
     private Coupon coupon;
 
     @Column(nullable = false)

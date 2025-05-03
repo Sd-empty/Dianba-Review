@@ -1,13 +1,12 @@
 package com.example.springboot101.config;
 
-import com.example.springboot101.entity.Coupon;
-import com.example.springboot101.entity.CouponType;
-import com.example.springboot101.entity.CouponStatus;
-import com.example.springboot101.entity.UserCoupon;
+import com.example.springboot101.entity.*;
 import com.example.springboot101.repository.CouponRepository;
 import com.example.springboot101.repository.UserCouponRepository;
+import com.example.springboot101.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -21,8 +20,19 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired
     private UserCouponRepository userCouponRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private BCryptPasswordEncoder passwordEncoder; // 直接使用 BCryptPasswordEncoder
+
     @Override
     public void run(String... args) throws Exception {
+
+        // 初始化用户（无需邮箱字段）
+        User amy = createUserIfNotExists("Amy_1", "amy123");
+        User bob = createUserIfNotExists("Bob_2", "bob456");
+
         // 初始化优惠券模板
         Coupon secKillCoupon = initSecKillCoupon();       // 0.1元秒杀券
         Coupon halfDiscountCoupon = initHalfDiscountCoupon(); // 5折奖励券
@@ -31,12 +41,38 @@ public class DataInitializer implements CommandLineRunner {
         Coupon sixDiscountCoupon = initSixDiscountCoupon();    // 6折奖励券
 
         // 为用户关联优惠券（假设用户Amy的ID=1，Bob的ID=2）
-        assignCouponToUser(1L, secKillCoupon.getId());
-        assignCouponToUser(1L, halfDiscountCoupon.getId());
-        assignCouponToUser(1L, westernFoodCoupon.getId());
-        assignCouponToUser(2L, heeTeaCoupon.getId());
-        assignCouponToUser(2L, sixDiscountCoupon.getId());
+        assignCouponToUser(amy.getId(), secKillCoupon.getId());
+        assignCouponToUser(amy.getId(), halfDiscountCoupon.getId());
+        assignCouponToUser(amy.getId(), westernFoodCoupon.getId());
+        assignCouponToUser(bob.getId(), heeTeaCoupon.getId());
+        assignCouponToUser(bob.getId(), sixDiscountCoupon.getId());
     }
+
+
+    //-----------------------------------------
+    // 用户初始化方法（适配 Optional 返回值）
+    //-----------------------------------------
+    private User createUserIfNotExists(String username, String rawPassword) {
+        // 1. 检查用户是否存在
+        User existingUser = userRepository.findByUsername(username);
+        if (existingUser!=null) {
+            return existingUser;
+        }
+
+        // 2. 校验用户名和密码格式（可选）
+        if (!username.matches("^[a-zA-Z0-9_]{4,20}$")) {
+            throw new IllegalArgumentException("Invalid username");
+        }
+        if (!rawPassword.matches("^(?=.*[A-Za-z])(?=.*\\d).{6,}$")) {
+            throw new IllegalArgumentException("Invalid password");
+        }
+
+        // 3. 加密密码并创建用户
+        String encodedPassword = passwordEncoder.encode(rawPassword);
+        User user = new User(username, encodedPassword);
+        return userRepository.save(user);
+    }
+
 
     // 初始化：0.1元秒杀券（TARGET类型）
     private Coupon initSecKillCoupon() {

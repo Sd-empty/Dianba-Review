@@ -8,6 +8,7 @@ public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "user_id")  // 显式指定数据库列名
     private Long id;
 
     // 用户名只允许包含字母、数字、下划线，长度在4~20
