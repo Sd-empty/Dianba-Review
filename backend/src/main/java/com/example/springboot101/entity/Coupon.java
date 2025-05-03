@@ -10,6 +10,7 @@ public class Coupon {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "coupon_id") // 显式指定列名
     private Long couponId;
 
     @Column(nullable = false, length = 50)

@@ -4,9 +4,10 @@ package com.example.springboot101.validation;
 import com.example.springboot101.entity.Coupon;
 import com.example.springboot101.entity.DealPackage;
 import com.example.springboot101.entity.Order;
+import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-
+@Component  // 关键：必须添加 @Component
 public class ThresholdValidator implements CouponValidator {
     @Override
     public void validate(Coupon coupon, DealPackage dealPackage, BigDecimal originalAmount) {
