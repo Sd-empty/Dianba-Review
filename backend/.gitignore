@@ -33,4 +33,7 @@ build/
 .vscode/
 
 ### application ###
-src/main/resources/application.properties
+/backend/src/main/resources/application.properties
+
+### 开发时的提示文档 ###
+/backend/instr.md
