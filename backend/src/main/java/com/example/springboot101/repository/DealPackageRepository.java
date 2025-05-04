@@ -17,4 +17,6 @@ public interface DealPackageRepository extends JpaRepository<DealPackage, Long> 
     @Modifying
     @Query("UPDATE DealPackage d SET d.sales = d.sales + ?2 WHERE d.id = ?1")
     void increaseSales(Long packageId, Integer increment);
+
+    boolean existsByTitleAndMerchantId(String title, Long merchantId);
 }
