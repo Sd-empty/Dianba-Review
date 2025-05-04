@@ -38,21 +38,21 @@ public class DataInitializer implements CommandLineRunner {
         // ------------------------------
         // 商家1：新发现（五角场万达店）- 关联2个套餐
         Merchant xinFaXian = createMinimalMerchantIfNotExists(
-                "新发现（五角场万达店",
+                "新发现（五角场万达店）",
                 "中餐",
                 "上海市杨浦区五角场万达广场"  // 地址为必要字段（根据实体类定义）
         );
 
         // 商家2：茶百道（五角场中心店）- 关联1个套餐
         Merchant chaBaiDao = createMinimalMerchantIfNotExists(
-                "茶百道（五角场中心店",
+                "茶百道（五角场中心店）",
                 "奶茶",
                 "上海市杨浦区五角场中心"
         );
 
         // 商家3：喜茶（五角场万达店）- 关联1个套餐
         Merchant heeTea = createMinimalMerchantIfNotExists(
-                "喜茶（五角场万达店",
+                "喜茶（五角场万达店）",
                 "奶茶",
                 "上海市杨浦区五角场万达广场"
         );
@@ -97,7 +97,7 @@ public class DataInitializer implements CommandLineRunner {
         Coupon secKillCoupon = initSecKillCoupon();       // 0.1元秒杀券
         Coupon halfDiscountCoupon = initHalfDiscountCoupon(); // 5折奖励券
         Coupon westernFoodCoupon = initWesternFoodCoupon();    // 西餐减150元券
-        Coupon heeTeaCoupon = initHeeTeaCoupon();              // 喜茶免单券
+        Coupon heeTeaCoupon = initHeeTeaCoupon(heeTea);              // 喜茶免单券
         Coupon sixDiscountCoupon = initSixDiscountCoupon();    // 6折奖励券
 
         // 为用户关联优惠券（假设用户Amy的ID=1，Bob的ID=2）
@@ -176,14 +176,14 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     // 初始化：喜茶免单券（TARGET类型）
-    private Coupon initHeeTeaCoupon() {
+    private Coupon initHeeTeaCoupon(Merchant heeTea) {
         if (!couponRepository.existsByTitle("喜茶免单券")) {
             Coupon coupon = Coupon.builder()
                     .setTitle("喜茶免单券")
                     .setType(CouponType.TARGET)
                     .setFixedPrice(BigDecimal.ZERO)           // 固定价格0元（免单）
                     .setMaxDiscount(new BigDecimal("20"))     // 最高抵扣20元
-                    .setApplicableMerchant(456L)              // 喜茶五角场万达店ID假设为456
+                    .setApplicableMerchant(heeTea.getId())              // 喜茶五角场万达店ID假设为456
                     .build();
             return couponRepository.save(coupon);
         }
