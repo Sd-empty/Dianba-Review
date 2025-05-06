@@ -18,10 +18,11 @@
         <p>为商家评分，分享您的用餐体验</p>
       </div>
       
-      <div class="module-card" @click="navigateTo('feedback')">
-        <div class="module-icon">💬</div>
-        <h3>提点建议</h3>
-        <p>分享您的体验，帮助我们改进</p>
+      <div class="module-card" @click="navigateTo('coupons')" :class="{'new-user-card': isNewUser}">
+        <div class="module-icon">🎁</div>
+        <h3>领取神券</h3>
+        <p>新人专享优惠，限时限量抢购</p>
+        <div v-if="isNewUser" class="new-user-badge">新人专享</div>
       </div>
       
       <div class="module-card" @click="navigateTo('feature')">
@@ -37,6 +38,7 @@
 import PageLayout from '../components/PageLayout.vue';
 import Navbar from '../components/Navbar.vue';
 import axios from 'axios';
+import { isNewUser } from '../mock/merchants';
 
 export default {
   name: 'Home',
@@ -47,11 +49,13 @@ export default {
   data() {
     return {
       username: '',
-      isLoggedIn: false
+      isLoggedIn: false,
+      isNewUser: false
     }
   },
   mounted() {
     this.checkLoginStatus();
+    this.checkNewUserStatus();
   },
   methods: {
     // 修改登录状态检查方法，使用API而不是localStorage
@@ -78,6 +82,10 @@ export default {
         this.$router.push('/login');
       }
     },
+    // 检查是否为新用户（未购买过团购套餐）
+    checkNewUserStatus() {
+      this.isNewUser = isNewUser();
+    },
     // 修改登出方法，使用API而不是直接清除localStorage
     async logout() {
       try {
@@ -98,8 +106,8 @@ export default {
         case 'rate':
           this.$router.push('/rate');
           break;
-        case 'feedback':
-          this.$router.push('/feedback');
+        case 'coupons':
+          this.$router.push('/coupons');
           break;
         case 'feature':
           this.$router.push('/feature');
@@ -132,6 +140,8 @@ export default {
   align-items: center;
   justify-content: center;
   min-height: 250px;
+  position: relative;
+  overflow: hidden;
 }
 
 .module-card:hover {
@@ -157,6 +167,35 @@ export default {
 .module-card p {
   color: #666;
   font-size: 1rem;
+}
+
+.new-user-card {
+  background: linear-gradient(135deg, #fff8f0 0%, #fff0f0 100%);
+  border: 2px solid #ff6b6b;
+  animation: pulse 2s infinite;
+}
+
+.new-user-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #ff6b6b;
+  color: white;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  border-bottom-left-radius: 8px;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(255, 107, 107, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 107, 107, 0);
+  }
 }
 
 @media (max-width: 768px) {

@@ -1,14 +1,14 @@
 export const merchants = [
   {
     id: 1,
-    name: '川味火锅',
-    category: '火锅',
+    name: '新发现（五角场万达店）',
+    category: '中餐',
     rating: 4.8,
     price: 98,
     minPrice: 68,    // 最低价格
     maxPrice: 188,   // 最高价格
     averageCost: 120,
-    address: '北京市海淀区中关村大街1号',
+    address: '上海市杨浦区五角场万达广场1号',
     phone: '010-12345678',
     businessHours: '10:00-22:00',
     coverImageUrl: new URL('@/assets/huoguo1.jpg', import.meta.url).href,
@@ -16,18 +16,39 @@ export const merchants = [
       new URL('@/assets/huoguo1.jpg', import.meta.url).href,
       new URL('@/assets/huoguo2.jpg', import.meta.url).href,
       new URL('@/assets/huoguo3.jpg', import.meta.url).href
+    ],
+    // 添加团购套餐数据
+    dealPackages: [
+      {
+        id: 1,
+        title: '家庭小聚三人餐',
+        price: 199,
+        description: '适合3-4人分享的精选套餐，荤素搭配，营养均衡',
+        content: ['招牌红烧肉', '清蒸鲈鱼', '干锅花菜', '上汤娃娃菜', '米饭3份', '饮料3份'],
+        sales: 0,
+        merchantId: 1
+      },
+      {
+        id: 2,
+        title: '招牌甄选三人餐',
+        price: 209,
+        description: '招牌菜品精选套餐，尝遍本店特色美食',
+        content: ['招牌东坡肉', '清蒸大闸蟹', '麻婆豆腐', '时令蔬菜', '米饭3份', '甜点3份'],
+        sales: 0,
+        merchantId: 1
+      }
     ]
   },
   {
     id: 2,
-    name: '星巴克咖啡',
-    category: '咖啡',
+    name: '喜茶（五角场万达店）',
+    category: '奶茶',
     rating: 4.5,
     price: 35,
     minPrice: 28,
     maxPrice: 58,
     averageCost: 45,
-    address: '北京市朝阳区建国门外大街1号',
+    address: '上海市杨浦区五角场万达广场2号',
     phone: '010-87654321',
     businessHours: '08:00-21:00',
     coverImageUrl: new URL('@/assets/xingbake1.jpg', import.meta.url).href,
@@ -35,10 +56,53 @@ export const merchants = [
       new URL('@/assets/xingbake1.jpg', import.meta.url).href,
       new URL('@/assets/xingbake2.jpg', import.meta.url).href,
       new URL('@/assets/xingbake3.jpg', import.meta.url).href
+    ],
+    // 添加团购套餐数据
+    dealPackages: [
+      {
+        id: 4,
+        title: '时令白芭乐2选1',
+        price: 19,
+        description: '精选时令白芭乐，清爽解腻',
+        content: ['白芭乐多多', '白芭乐满满', '2选1'],
+        sales: 0,
+        merchantId: 2
+      }
     ]
   },
   {
     id: 3,
+    name: '茶百道（五角场中心店）',
+    category: '奶茶',
+    rating: 4.4,
+    price: 20,
+    minPrice: 12,
+    maxPrice: 35,
+    averageCost: 25,
+    address: '上海市杨浦区五角场苏宁易购2号',
+    phone: '010-34567890',
+    businessHours: '09:00-22:00',
+    coverImageUrl: new URL('@/assets/chabaidao1.jpg', import.meta.url).href,
+    images: [
+      new URL('@/assets/chabaidao1.jpg', import.meta.url).href,
+      new URL('@/assets/chabaidao2.jpg', import.meta.url).href,
+      new URL('@/assets/chabaidao3.jpg', import.meta.url).href
+    ],
+    // 添加团购套餐数据
+    dealPackages: [
+      {
+        id: 3,
+        title: '葡萄系列3选1',
+        price: 11,
+        description: '精选葡萄系列饮品，清凉解暑',
+        content: ['葡萄啵啵', '葡萄冰茶', '葡萄奶盖', '3选1'],
+        sales: 0,
+        merchantId: 3
+      }
+    ]
+  },
+  {
+    id: 4,
     name: '寿司之家',
     category: '日料',
     rating: 4.7,
@@ -57,7 +121,7 @@ export const merchants = [
     ]
   },
   {
-    id: 4,
+    id: 5,
     name: '老北京炸鸡',
     category: '小吃',
     rating: 4.3,
@@ -75,25 +139,7 @@ export const merchants = [
       new URL('@/assets/zhaji3.jpg', import.meta.url).href
     ]
   },
-  {
-    id: 5,
-    name: '茶百道',
-    category: '奶茶',
-    rating: 4.4,
-    price: 20,
-    minPrice: 12,
-    maxPrice: 35,
-    averageCost: 25,
-    address: '北京市海淀区五道口华清嘉园1号',
-    phone: '010-34567890',
-    businessHours: '09:00-22:00',
-    coverImageUrl: new URL('@/assets/chabaidao1.jpg', import.meta.url).href,
-    images: [
-      new URL('@/assets/chabaidao1.jpg', import.meta.url).href,
-      new URL('@/assets/chabaidao2.jpg', import.meta.url).href,
-      new URL('@/assets/chabaidao3.jpg', import.meta.url).href
-    ]
-  },
+  
   {
     id: 6,
     name: '粤式茶餐厅',
@@ -270,4 +316,455 @@ export const sortMerchants = (merchants, sortBy) => {
         return scoreB - scoreA;
       });
   }
+};
+
+// 新增：优惠券类型枚举
+export const CouponType = {
+  CASH: 'CASH',                 // 减固定金额
+  FIXED_PRICE: 'FIXED_PRICE',   // 减到固定金额
+  DISCOUNT: 'DISCOUNT'          // 折扣券
+};
+
+// 新增：优惠券状态枚举
+export const CouponStatus = {
+  UNUSED: 'UNUSED',     // 未使用
+  USED: 'USED',         // 已使用
+  EXPIRED: 'EXPIRED'    // 已过期
+};
+
+// 新增：优惠券有效期类型枚举
+export const ExpiryType = {
+  DATE: 'DATE',     // 截止日期
+  DAYS: 'DAYS',     // 领取后天数有效
+  HOURS: 'HOURS',   // 领取后小时有效
+  NONE: 'NONE'      // 无限期
+};
+
+// 新增：新人优惠券数据
+export const newUserCoupons = [
+  {
+    id: 1,
+    title: '新人KFC9折券',
+    description: '满10元可用、整单9折券、仅限KFC南区店使用',
+    type: CouponType.DISCOUNT,
+    discount: 0.9,                  // 折扣率
+    threshold: 10,                  // 使用门槛
+    maxDiscount: null,              // 最大抵扣金额
+    applicableCategory: null,       // 适用品类
+    applicableMerchant: 'KFC南区店', // 适用店铺
+    expiryType: ExpiryType.DAYS,    // 有效期类型
+    expiryValue: 7,                 // 有效期值（7天）
+    totalQuantity: 10000,           // 发放总量
+    remainingQuantity: 10000,       // 剩余数量
+    perUserLimit: 1                 // 每人限领
+  },
+  {
+    id: 2,
+    title: '新人奶茶免单券',
+    description: '无门槛免单券、最高抵扣15元、适用品类：奶茶',
+    type: CouponType.FIXED_PRICE,
+    fixedPrice: 0,                  // 减到固定金额（0元）
+    threshold: 0,                   // 无门槛
+    maxDiscount: 15,                // 最大抵扣15元
+    applicableCategory: '奶茶',      // 适用品类
+    applicableMerchant: null,       // 不限店铺
+    expiryType: ExpiryType.DAYS,    // 有效期类型
+    expiryValue: 7,                 // 有效期值（7天）
+    totalQuantity: 100,             // 发放总量
+    remainingQuantity: 100,         // 剩余数量
+    perUserLimit: 1                 // 每人限领
+  },
+  {
+    id: 3,
+    title: '新人100元优惠券',
+    description: '满200减100元券、全品类通用',
+    type: CouponType.CASH,
+    amount: 100,                    // 减免金额
+    threshold: 200,                 // 使用门槛
+    maxDiscount: null,              // 最大抵扣金额
+    applicableCategory: null,       // 不限品类
+    applicableMerchant: null,       // 不限店铺
+    expiryType: ExpiryType.DAYS,    // 有效期类型
+    expiryValue: 1,                 // 有效期值（1天）
+    totalQuantity: 1,               // 发放总量
+    remainingQuantity: 1,           // 剩余数量
+    perUserLimit: 1                 // 每人限领
+  }
+];
+
+// 新增：订单状态枚举
+export const OrderStatus = {
+  PENDING: 'PENDING',   // 待支付
+  PAID: 'PAID',         // 已支付
+  USED: 'USED',         // 已使用
+  REFUNDED: 'REFUNDED', // 已退款
+  EXPIRED: 'EXPIRED'    // 已过期
+};
+
+// 新增：获取当前用户
+export const getCurrentUser = () => {
+  const userJson = localStorage.getItem('currentUser');
+  if (!userJson) {
+    // 如果没有用户，创建一个新用户
+    const newUser = {
+      id: Date.now(),
+      username: '游客' + Math.floor(Math.random() * 10000),
+      coupons: [],
+      orders: [],
+      isNewUser: true
+    };
+    localStorage.setItem('currentUser', JSON.stringify(newUser));
+    return newUser;
+  }
+  return JSON.parse(userJson);
+};
+
+// 新增：保存当前用户
+export const saveCurrentUser = (user) => {
+  localStorage.setItem('currentUser', JSON.stringify(user));
+};
+
+// 新增：判断用户是否为新用户（未购买过团购套餐）
+export const isNewUser = () => {
+  const user = getCurrentUser();
+  return user.orders.length === 0 || user.isNewUser === true;
+};
+
+// 新增：领取优惠券
+export const claimCoupon = (couponId) => {
+  const user = getCurrentUser();
+  const coupon = newUserCoupons.find(c => c.id === couponId);
+  
+  if (!coupon) {
+    return { success: false, message: '优惠券不存在' };
+  }
+  
+  // 检查是否还有剩余数量
+  if (coupon.remainingQuantity <= 0) {
+    return { success: false, message: '优惠券已被领完' };
+  }
+  
+  // 检查用户是否已领取过该券
+  const userCouponCount = user.coupons.filter(c => c.couponId === couponId).length;
+  if (userCouponCount >= coupon.perUserLimit) {
+    return { success: false, message: `每位用户最多可领取${coupon.perUserLimit}张该优惠券` };
+  }
+  
+  // 计算过期时间
+  let expiryTime = null;
+  const now = new Date();
+  
+  if (coupon.expiryType === ExpiryType.DATE) {
+    expiryTime = new Date(coupon.expiryValue);
+  } else if (coupon.expiryType === ExpiryType.DAYS) {
+    expiryTime = new Date(now.getTime() + coupon.expiryValue * 24 * 60 * 60 * 1000);
+  } else if (coupon.expiryType === ExpiryType.HOURS) {
+    expiryTime = new Date(now.getTime() + coupon.expiryValue * 60 * 60 * 1000);
+  }
+  
+  // 创建用户优惠券
+  const userCoupon = {
+    id: Date.now(),
+    couponId: coupon.id,
+    couponData: { ...coupon },  // 保存优惠券完整数据
+    status: CouponStatus.UNUSED,
+    claimTime: now.toISOString(),
+    expiryTime: expiryTime ? expiryTime.toISOString() : null
+  };
+  
+  // 添加到用户卡包
+  user.coupons.push(userCoupon);
+  
+  // 更新优惠券剩余数量
+  coupon.remainingQuantity--;
+  
+  // 保存用户数据
+  saveCurrentUser(user);
+  
+  return { success: true, message: '领取成功', coupon: userCoupon };
+};
+
+// 新增：获取用户优惠券列表（按状态分类）
+export const getUserCoupons = () => {
+  const user = getCurrentUser();
+  const now = new Date();
+  
+  // 更新优惠券状态（检查是否过期）
+  user.coupons.forEach(coupon => {
+    if (coupon.status === CouponStatus.UNUSED && coupon.expiryTime) {
+      const expiryTime = new Date(coupon.expiryTime);
+      if (expiryTime < now) {
+        coupon.status = CouponStatus.EXPIRED;
+      }
+    }
+  });
+  
+  // 保存更新后的用户数据
+  saveCurrentUser(user);
+  
+  // 按状态分类
+  return {
+    unused: user.coupons.filter(c => c.status === CouponStatus.UNUSED),
+    used: user.coupons.filter(c => c.status === CouponStatus.USED),
+    expired: user.coupons.filter(c => c.status === CouponStatus.EXPIRED)
+  };
+};
+
+// 新增：获取可用于特定订单的优惠券
+export const getAvailableCouponsForOrder = (order) => {
+  const { unused } = getUserCoupons();
+  const merchant = merchants.find(m => m.id === order.merchantId);
+  
+  return unused.filter(coupon => {
+    const couponData = coupon.couponData;
+    
+    // 检查使用门槛
+    if (couponData.threshold > order.totalAmount) {
+      return false;
+    }
+    
+    // 检查适用品类
+    if (couponData.applicableCategory && merchant.category !== couponData.applicableCategory) {
+      return false;
+    }
+    
+    // 检查适用店铺
+    if (couponData.applicableMerchant && merchant.name !== couponData.applicableMerchant) {
+      return false;
+    }
+    
+    return true;
+  });
+};
+
+// 新增：计算优惠券折扣金额
+export const calculateCouponDiscount = (coupon, orderAmount) => {
+  const couponData = coupon.couponData;
+  
+  if (couponData.type === CouponType.CASH) {
+    // 减固定金额
+    return couponData.amount;
+  } else if (couponData.type === CouponType.FIXED_PRICE) {
+    // 减到固定金额
+    const discount = orderAmount - couponData.fixedPrice;
+    // 如果有最大抵扣限制
+    if (couponData.maxDiscount !== null && discount > couponData.maxDiscount) {
+      return couponData.maxDiscount;
+    }
+    return Math.max(0, discount); // 确保不会出现负数
+  } else if (couponData.type === CouponType.DISCOUNT) {
+    // 折扣券
+    const discount = orderAmount * (1 - couponData.discount);
+    // 如果有最大抵扣限制
+    if (couponData.maxDiscount !== null && discount > couponData.maxDiscount) {
+      return couponData.maxDiscount;
+    }
+    return discount;
+  }
+  
+  return 0;
+};
+
+// 新增：使用优惠券
+export const useCoupon = (couponId, orderId) => {
+  const user = getCurrentUser();
+  
+  // 查找优惠券
+  const couponIndex = user.coupons.findIndex(c => c.id === couponId && c.status === CouponStatus.UNUSED);
+  if (couponIndex === -1) {
+    return { success: false, message: '优惠券不存在或已使用' };
+  }
+  
+  // 查找订单
+  const orderIndex = user.orders.findIndex(o => o.id === orderId);
+  if (orderIndex === -1) {
+    return { success: false, message: '订单不存在' };
+  }
+  
+  // 更新优惠券状态
+  user.coupons[couponIndex].status = CouponStatus.USED;
+  user.coupons[couponIndex].usedTime = new Date().toISOString();
+  user.coupons[couponIndex].orderId = orderId;
+  
+  // 更新订单信息
+  const couponData = user.coupons[couponIndex].couponData;
+  const discount = calculateCouponDiscount(user.coupons[couponIndex], user.orders[orderIndex].totalAmount);
+  
+  user.orders[orderIndex].couponId = couponId;
+  user.orders[orderIndex].couponDiscount = discount;
+  user.orders[orderIndex].finalAmount = user.orders[orderIndex].totalAmount - discount;
+  
+  // 保存用户数据
+  saveCurrentUser(user);
+  
+  return { 
+    success: true, 
+    message: '优惠券使用成功', 
+    discount,
+    order: user.orders[orderIndex]
+  };
+};
+
+// 新增：生成16位随机券码
+export function generateVoucherCode() {
+  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let code = '';
+  for (let i = 0; i < 16; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+// 创建订单
+export function createOrder(userId, packageId, couponId, finalAmount) {
+  // 获取套餐信息
+  const allPackages = [];
+  merchants.forEach(merchant => {
+    if (merchant.dealPackages) {
+      allPackages.push(...merchant.dealPackages);
+    }
+  });
+  
+  const packageInfo = allPackages.find(p => p.id === packageId);
+  if (!packageInfo) {
+    throw new Error('套餐不存在');
+  }
+  
+  // 获取商家信息
+  const merchant = merchants.find(m => m.id === packageInfo.merchantId);
+  if (!merchant) {
+    throw new Error('商家不存在');
+  }
+  
+  // 查找套餐
+  let targetPackage = null;
+  let targetMerchant = null;
+  
+  // 遍历所有商家查找套餐
+  for (const merchant of merchants) {
+    if (merchant.dealPackages) {
+      const foundPackage = merchant.dealPackages.find(p => p.id === packageId);
+      if (foundPackage) {
+        targetPackage = foundPackage;
+        targetMerchant = merchant;
+        break;
+      }
+    }
+  }
+  
+  if (!targetPackage) {
+    throw new Error('套餐不存在');
+  }
+  
+  // 增加销量
+  targetPackage.sales += 1;
+
+  // 创建订单对象
+  const now = new Date();
+  const order = {
+    id: Date.now().toString(), // 使用时间戳作为订单ID
+    userId,
+    packageId,
+    packageTitle: packageInfo.title,
+    merchantId: merchant.id,
+    merchantName: merchant.name,
+    merchantAddress: merchant.address,
+    originalAmount: packageInfo.price,
+    couponId,
+    finalAmount,
+    status: OrderStatus.PAID,
+    createTime: now.toISOString(),
+    // 创建券码
+    voucher: {
+      code: generateVoucherCode(),
+      expiryTime: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString() // 30天有效期
+    }
+  };
+  
+  // 保存订单到本地存储
+  saveOrder(order);
+  // 如果使用了优惠券，更新优惠券状态
+  useCoupon(couponId, order.id);
+
+  return order;
+}
+
+// 获取商家的团购套餐
+export const getMerchantDealPackages = (merchantId) => {
+  const merchant = merchants.find(m => m.id === merchantId);
+  return merchant?.dealPackages || [];
+};
+
+
+// 保存订单到本地存储
+function saveOrder(order) {
+  // 获取现有订单
+  const orders = getOrders();
+  // 添加新订单
+  orders.push(order);
+  // 保存回本地存储
+  localStorage.setItem('userOrders', JSON.stringify(orders));
+}
+
+// 获取用户所有订单
+export function getOrders() {
+  const ordersJson = localStorage.getItem('userOrders');
+  return ordersJson ? JSON.parse(ordersJson) : [];
+}
+
+// 根据订单ID获取订单
+export function getOrderById(orderId) {
+  const orders = getOrders();
+  return orders.find(order => order.id === orderId);
+}
+
+
+// 新增：获取用户订单列表
+export const getUserOrders = () => {
+  const user = getCurrentUser();
+  return user.orders.sort((a, b) => new Date(b.createTime) - new Date(a.createTime));
+};
+
+// 新增：获取订单详情
+export const getOrderDetail = (orderId) => {
+  const user = getCurrentUser();
+  return user.orders.find(order => order.id === orderId);
+};
+
+// 新增：获取套餐详情
+export const getDealPackageDetail = (packageId) => {
+  for (const merchant of merchants) {
+    if (merchant.dealPackages) {
+      const foundPackage = merchant.dealPackages.find(p => p.id === packageId);
+      if (foundPackage) {
+        return {
+          ...foundPackage,
+          merchantName: merchant.name,
+          merchantId: merchant.id
+        };
+      }
+    }
+  }
+  return null;
+};
+
+// 新增：获取最优优惠券
+export const getBestCouponForPackage = (packageId) => {
+  const packageDetail = getDealPackageDetail(packageId);
+  if (!packageDetail) return null;
+  
+  const mockOrder = {
+    merchantId: packageDetail.merchantId,
+    totalAmount: packageDetail.price
+  };
+  
+  const availableCoupons = getAvailableCouponsForOrder(mockOrder);
+  if (availableCoupons.length === 0) return null;
+  
+  // 计算每张优惠券的折扣金额，选择折扣最大的
+  return availableCoupons.reduce((best, current) => {
+    const bestDiscount = calculateCouponDiscount(best, mockOrder.totalAmount);
+    const currentDiscount = calculateCouponDiscount(current, mockOrder.totalAmount);
+    return currentDiscount > bestDiscount ? current : best;
+  }, availableCoupons[0]);
 };

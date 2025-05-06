@@ -52,22 +52,91 @@
           <span class="value">¥{{ merchant.minPrice }} - ¥{{ merchant.maxPrice }}</span>
         </div>
       </div>
+      
+      <!-- 团购套餐列表 -->
+      <div class="deal-packages-section" v-if="dealPackages && dealPackages.length > 0">
+        <h2 class="section-title">团购套餐</h2>
+        <div class="deal-packages-list">
+          <div 
+            v-for="dealPackage in dealPackages" 
+            :key="dealPackage.id" 
+            class="deal-package-item"
+            @click="viewDealPackage(dealPackage.id)"
+          >
+            <div class="deal-package-info">
+              <h3 class="deal-package-title">{{ dealPackage.title }}</h3>
+              <p class="deal-package-description">{{ dealPackage.description }}</p>
+              <p class="deal-package-sales">已售 {{ dealPackage.sales }} 份</p>
+            </div>
+            <div class="deal-package-price">
+              <span class="price">¥{{ dealPackage.price }}</span>
+              <button class="buy-button" @click.stop="placeOrder(dealPackage.id)">立即抢购</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div v-else-if="dealPackages && dealPackages.length === 0" class="no-packages">
+        该商家暂无团购套餐
+      </div>
     </div>
 
     <div v-else class="loading">
       加载中...
     </div>
+    
+    <!-- 套餐详情弹窗 -->
+    <deal-package-detail
+      v-if="showPackageDetail"
+      :package="selectedPackage"
+      :merchant="merchant"
+      @close="showPackageDetail = false"
+      @buy="placeOrder(selectedPackage.id)"
+    />
+    
+    <!-- 订单确认弹窗 -->
+    <order-confirmation
+      v-if="showOrderConfirmation"
+      :package="selectedPackage"
+      :merchant="merchant"
+      @close="showOrderConfirmation = false"
+      @confirm="confirmOrder"
+    />
+    
+    <!-- 券码展示弹窗 -->
+    <voucher-display
+      v-if="showVoucherDisplay"
+      :voucher="generatedVoucher"
+      :order="createdOrder"
+      :merchant="merchant"
+      @close="showVoucherDisplay = false"
+    />
   </div>
 </template>
 
 <script>
-import { merchants } from '../mock/merchants';
+import { merchants, getMerchantDealPackages, createOrder, getCurrentUser } from '../mock/merchants';
+import DealPackageDetail from '../components/DealPackageDetail.vue';
+import OrderConfirmation from '../components/OrderConfirmation.vue';
+import VoucherDisplay from '../components/VoucherDisplay.vue';
 
 export default {
   name: 'MerchantDetail',
+  components: {
+    DealPackageDetail,
+    OrderConfirmation,
+    VoucherDisplay
+  },
   data() {
     return {
-      merchant: null
+      merchant: null,
+      dealPackages: [],
+      showPackageDetail: false,
+      showOrderConfirmation: false,
+      showVoucherDisplay: false,
+      selectedPackage: null,
+      createdOrder: null,
+      generatedVoucher: null
     }
   },
   mounted() {
@@ -77,12 +146,61 @@ export default {
     loadMerchantDetails() {
       const merchantId = parseInt(this.$route.params.id);
       this.merchant = merchants.find(m => m.id === merchantId);
+      
+      // 加载团购套餐
+      if (this.merchant) {
+        this.dealPackages = getMerchantDealPackages(merchantId);
+      }
     },
     goBack() {
       this.$router.push('/explore');
-    },  // 添加逗号
+    },
     handleImageError(e) {
       e.target.src = new URL('@/assets/default-cover.jpg', import.meta.url).href;
+    },
+    viewDealPackage(packageId) {
+      // 查找并设置选中的套餐
+      this.selectedPackage = this.dealPackages.find(p => p.id === packageId);
+      if (this.selectedPackage) {
+        this.showPackageDetail = true;
+      }
+    },
+    placeOrder(packageId) {
+      const user = getCurrentUser();
+      if (!user) {
+        this.$router.push('/login');
+        return;
+      }
+      
+      // 获取套餐信息
+      const packageInfo = this.dealPackages.find(p => p.id === packageId);
+      if (!packageInfo) return;
+      
+      // 设置选中的套餐并显示订单确认页面
+      this.selectedPackage = packageInfo;
+      this.showOrderConfirmation = true;
+    },
+    
+    // 确认订单方法
+    confirmOrder(orderData) {
+      try {
+        // 创建订单
+        const user = getCurrentUser();
+        const order = createOrder(
+          user.id, 
+          orderData.packageId, 
+          orderData.couponId, 
+          orderData.finalAmount
+        );
+        
+        // 设置创建的订单和券码，并显示券码页面
+        this.createdOrder = order;
+        this.generatedVoucher = order.voucher;
+        this.showOrderConfirmation = false;
+        this.showVoucherDisplay = true;
+      } catch (error) {
+        alert('下单失败: ' + error.message);
+      }
     }
   }
 }
@@ -180,5 +298,95 @@ export default {
 
 .merchant-image:hover {
   transform: scale(1.05);
+}
+
+/* 团购套餐样式 */
+.deal-packages-section {
+  margin-top: 30px;
+}
+
+.section-title {
+  font-size: 20px;
+  margin-bottom: 15px;
+  color: #333;
+  border-left: 4px solid #4CAF50;
+  padding-left: 10px;
+}
+
+.deal-packages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.deal-package-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.deal-package-item:hover {
+  transform: translateY(-3px);
+}
+
+.deal-package-info {
+  flex: 1;
+}
+
+.deal-package-title {
+  font-size: 18px;
+  margin: 0 0 8px 0;
+  color: #333;
+}
+
+.deal-package-description {
+  color: #666;
+  margin: 0 0 8px 0;
+  font-size: 14px;
+}
+
+.deal-package-sales {
+  color: #999;
+  font-size: 12px;
+  margin: 0;
+}
+
+.deal-package-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.price {
+  font-size: 20px;
+  font-weight: bold;
+  color: #ff6b6b;
+}
+
+.buy-button {
+  padding: 8px 16px;
+  background-color: #ff6b6b;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.no-packages {
+  text-align: center;
+  padding: 30px;
+  color: #999;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  margin-top: 30px;
 }
 </style>
