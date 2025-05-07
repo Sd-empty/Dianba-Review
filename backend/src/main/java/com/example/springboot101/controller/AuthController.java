@@ -16,7 +16,7 @@ import java.util.HashMap;
  * 该控制器提供用户认证相关的API接口，包括用户注册和登录功能。
  * </p>
  *
- * @author Xu&Zou
+ * @author Xu&Zou&Sun
  */
 @RestController
 @RequestMapping("/api/auth")
