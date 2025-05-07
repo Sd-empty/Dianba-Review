@@ -37,30 +37,9 @@ public interface UserService {
      * @throws IllegalArgumentException 当用户名或密码不正确时抛出
      */
     String login(String username, String password);
-
-    /**
-     * 验证JWT令牌
-     * <p>
-     * 检查提供的JWT令牌是否有效。
-     * </p>
-     *
-     * @param token 要验证的JWT令牌
-     * @return 如果令牌有效返回true，否则返回false
-     */
-
     // 添加验证token的方法
     boolean validateToken(String token);
 
-    /**
-     * 从JWT令牌中获取用户名
-     * <p>
-     * 解析JWT令牌并提取其中存储的用户名信息。
-     * </p>
-     *
-     * @param token 包含用户信息的JWT令牌
-     * @return 令牌中存储的用户名
-     * @throws IllegalArgumentException 当令牌无效或已过期时抛出
-     */
     // 添加从token获取用户名的方法
     String getUsernameFromToken(String token);
 }

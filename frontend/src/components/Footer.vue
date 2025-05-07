@@ -1,6 +1,6 @@
 <template>
   <footer class="footer">
-    <p>© 2023 点霸点评 - 发现城市好味道</p>
+    <p>© 2025 点霸点评 - 发现城市好味道</p>
     <div class="footer-links">
       <a href="#">关于我们</a>
       <a href="#">联系我们</a>
