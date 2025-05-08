@@ -1,53 +1,48 @@
 package com.example.springboot101.service.impl;
 
 import com.example.springboot101.entity.Merchant;
-import com.example.springboot101.entity.SearchHistory;
-import com.example.springboot101.entity.User;
 import com.example.springboot101.repository.MerchantRepository;
-import com.example.springboot101.repository.UserRepository;
-import com.example.springboot101.repository.SearchHistoryRepository;
-import com.example.springboot101.repository.specification.MerchantSpecification;
 import com.example.springboot101.service.MerchantService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.Comparator;
 
 @Service
 public class MerchantServiceImpl implements MerchantService {
-
-    private static final int MAX_SEARCH_HISTORY_SIZE = 10; // 最大保存搜索历史的条数
-
     @Autowired
     private MerchantRepository merchantRepository;
 
-    @Autowired
-    private SearchHistoryRepository searchHistoryRepository;
-
-    @Autowired
-    private UserRepository userRepository;
+    @Override
+    public List<Merchant> getAllMerchants() {
+        return merchantRepository.findAll();
+    }
 
     @Override
-    public List<Merchant> searchMerchants(String keyword,String sortBy) {
-        // 使用关键词模糊查询商家的名称或类别
-        List<Merchant> merchants = merchantRepository.findByNameContainingOrCategoryContaining(keyword);
+    public Merchant getMerchantById(Long id) {
+        return merchantRepository.findById(id)
+                .orElse(null);
+    }
 
-        //利用关键词sortBy来确定使用哪一种排序方式
-        switch (sortBy.toLowerCase()) {
+    @Override
+    public List<Merchant> searchMerchants(String keyword, String sortBy) {
+        List<Merchant> merchants = keyword == null || keyword.trim().isEmpty() 
+            ? merchantRepository.findAll()
+            : merchantRepository.findByNameContainingOrCategoryContaining(keyword);
+
+        switch (sortBy) {
             case "rating":
-                merchants.sort((m1, m2) -> Double.compare(m2.getRating(), m1.getRating()));
+                merchants.sort((a, b) -> b.getRating().compareTo(a.getRating()));
                 break;
-            case "averagecost":
-                merchants.sort((m1, m2) -> Double.compare(m1.getAverageCost(), m2.getAverageCost()));
+            case "averageCost":
+                merchants.sort(Comparator.comparing(Merchant::getAverageCost));
                 break;
-            case "default":
             default:
-                // 综合排序逻辑（评分权重 70%，消费价格取倒数，权重 30%）
-                merchants.sort((m1, m2) -> {
-                    double score1 = m1.getRating() * 0.7 + (1 / m1.getAverageCost()) * 0.3;
-                    double score2 = m2.getRating() * 0.7 + (1 / m2.getAverageCost()) * 0.3;
-                    return Double.compare(score2, score1);
+                merchants.sort((a, b) -> {
+                    double scoreA = (a.getRating() * 20) * 0.7 + (1000/a.getPrice()) * 0.15 + (1000/a.getAverageCost()) * 0.15;
+                    double scoreB = (b.getRating() * 20) * 0.7 + (1000/b.getPrice()) * 0.15 + (1000/b.getAverageCost()) * 0.15;
+                    return Double.compare(scoreB, scoreA);
                 });
         }
         return merchants;
@@ -55,58 +50,23 @@ public class MerchantServiceImpl implements MerchantService {
 
     @Override
     public void saveSearchHistory(String keyword, Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        // 创建新的搜索历史记录
-        SearchHistory history = new SearchHistory();
-        history.setUser(user);
-        history.setKeyword(keyword);
-        history.setTimestamp(System.currentTimeMillis());
-        searchHistoryRepository.save(history);
-
-        // 获取该用户的所有搜索历史
-        List<SearchHistory> userHistory = searchHistoryRepository.findByUserIdOrderByTimestampDesc(userId);
-
-        // 如果历史记录超过最大限制，删除最旧的记录
-        if (userHistory.size() > MAX_SEARCH_HISTORY_SIZE) {
-            List<Long> keepIds = userHistory.subList(0, MAX_SEARCH_HISTORY_SIZE).stream()
-                    .map(SearchHistory::getId)
-                    .toList();
-            searchHistoryRepository.deleteByUserIdAndIdNotIn(userId, keepIds);
-        }
+        // TODO: 实现搜索历史保存逻辑
     }
 
     @Override
     public List<Merchant> filterMerchants(Double minRating, Double maxRating,
-                                          Double minPrice, Double maxPrice,
-                                          Double minAverageCost, Double maxAverageCost) {
-        // 动态构建Specification
-        Specification<Merchant> spec = Specification.where(null);
-
-        // 根据传入的筛选条件构建Specification
-        if (minRating != null) {
-            spec = spec.and(MerchantSpecification.ratingGreaterThanEqual(minRating));
-        }
-        if (maxRating != null) {
-            spec = spec.and(MerchantSpecification.ratingLessThanEqual(maxRating));
-        }
-        if (minPrice != null) {
-            spec = spec.and(MerchantSpecification.priceGreaterThanEqual(minPrice));
-        }
-        if (maxPrice != null) {
-            spec = spec.and(MerchantSpecification.priceLessThanEqual(maxPrice));
-        }
-        if (minAverageCost != null) {
-            spec = spec.and(MerchantSpecification.averageCostGreaterThanEqual(minAverageCost));
-        }
-        if (maxAverageCost != null) {
-            spec = spec.and(MerchantSpecification.averageCostLessThanEqual(maxAverageCost));
-        }
-
-        // 使用Specification执行查询
-        return merchantRepository.findAll(spec);
+                                        Double minPrice, Double maxPrice,
+                                        Double minAverageCost, Double maxAverageCost) {
+        List<Merchant> merchants = merchantRepository.findAll();
+        
+        return merchants.stream()
+            .filter(m -> (minRating == null || m.getRating() >= minRating) &&
+                        (maxRating == null || m.getRating() <= maxRating) &&
+                        (minPrice == null || m.getPrice() >= minPrice) &&
+                        (maxPrice == null || m.getPrice() <= maxPrice) &&
+                        (minAverageCost == null || m.getAverageCost() >= minAverageCost) &&
+                        (maxAverageCost == null || m.getAverageCost() <= maxAverageCost))
+            .collect(Collectors.toList());
     }
-
 }
 

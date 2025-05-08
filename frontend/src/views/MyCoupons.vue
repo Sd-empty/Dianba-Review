@@ -99,7 +99,6 @@
 
 <script>
 import PageLayout from '../components/PageLayout.vue';
-import { getUserCoupons, CouponType, CouponStatus } from '../mock/merchants';
 import axios from 'axios';
 
 export default {
@@ -144,10 +143,11 @@ export default {
     this.checkLoginStatus();
     this.loadCoupons();
   },
-  // 添加页面激活时刷新数据
+  
   activated() {
     this.loadCoupons();
   },
+  
   methods: {
     async checkLoginStatus() {
       try {
@@ -169,29 +169,30 @@ export default {
       }
     },
     
-    loadCoupons() {
-      // 使用mock数据获取用户优惠券
-      const userCoupons = getUserCoupons();
-      this.coupons = userCoupons;
+    async loadCoupons() {
+      try {
+        const response = await axios.get('/api/coupons/my', {
+          withCredentials: true
+        });
+        if (response.data.code === 200) {
+          this.coupons = response.data.data;
+        }
+      } catch (error) {
+        console.error('获取优惠券失败:', error);
+      }
     },
     
     getCouponStatusClass(coupon) {
-      if (coupon.status === CouponStatus.UNUSED) {
-        return 'unused-coupon';
-      } else if (coupon.status === CouponStatus.USED) {
-        return 'used-coupon';
-      } else {
-        return 'expired-coupon';
-      }
+      return `${coupon.status.toLowerCase()}-coupon`;
     },
     
     getCouponTypeClass(couponData) {
       switch (couponData.type) {
-        case CouponType.CASH:
+        case 'CASH':
           return 'cash-type';
-        case CouponType.DISCOUNT:
+        case 'DISCOUNT':
           return 'discount-type';
-        case CouponType.FIXED_PRICE:
+        case 'FIXED_PRICE':
           return 'fixed-price-type';
         default:
           return '';
@@ -200,11 +201,11 @@ export default {
     
     getCouponTypeText(couponData) {
       switch (couponData.type) {
-        case CouponType.CASH:
+        case 'CASH':
           return `立减${couponData.amount}元`;
-        case CouponType.DISCOUNT:
+        case 'DISCOUNT':
           return `${couponData.discount * 10}折券`;
-        case CouponType.FIXED_PRICE:
+        case 'FIXED_PRICE':
           return couponData.fixedPrice === 0 ? '免单券' : `减至${couponData.fixedPrice}元`;
         default:
           return '优惠券';
@@ -245,22 +246,20 @@ export default {
     },
     
     goToCoupons() {
-      this.$router.push('/new-user-coupon');
+      this.$router.push('/coupons');
     },
     
     goBack() {
       this.$router.push('/');
     },
     
-    logout() {
-      // 调用登出API
-      axios.post('/api/auth/logout', {}, { withCredentials: true })
-        .then(() => {
-          this.$router.push('/login');
-        })
-        .catch(error => {
-          console.error('登出失败:', error);
-        });
+    async logout() {
+      try {
+        await axios.post('/api/auth/logout', {}, { withCredentials: true });
+        this.$router.push('/login');
+      } catch (error) {
+        console.error('登出失败:', error);
+      }
     }
   }
 }

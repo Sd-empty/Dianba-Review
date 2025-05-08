@@ -1,5 +1,11 @@
 <template>
   <div class="my-orders">
+    <!-- 固定的返回按钮 -->
+    <div class="fixed-action-buttons">
+      <button @click="goBack" class="action-button secondary">返回首页</button>
+    </div>
+    
+    <!-- 其他内容保持不变 -->
     <h1 class="page-title">我的订单</h1>
     <div v-if="orders.length === 0" class="no-orders">
       <div class="empty-icon">🍜</div>
@@ -46,7 +52,7 @@
 </template>
 
 <script>
-import { getOrders, getOrderById, OrderStatus, merchants } from '../mock/merchants';
+import axios from 'axios';
 import VoucherDisplay from '../components/VoucherDisplay.vue';
 
 export default {
@@ -65,38 +71,48 @@ export default {
     this.loadOrders();
   },
   methods: {
-    loadOrders() {
-      this.orders = getOrders();
-      // 按时间倒序排列，最新的订单在前面
-      this.orders.sort((a, b) => new Date(b.createTime) - new Date(a.createTime));
+    async loadOrders() {
+      try {
+        const response = await axios.get('/api/orders/my', {
+          withCredentials: true
+        });
+        if (response.data.code === 200) {
+          this.orders = response.data.data;
+          // 按时间倒序排列，最新的订单在前面
+          this.orders.sort((a, b) => new Date(b.createTime) - new Date(a.createTime));
+        }
+      } catch (error) {
+        console.error('获取订单列表失败:', error);
+      }
     },
     formatDate(dateString) {
       const date = new Date(dateString);
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
     },
     getStatusText(status) {
-      switch (status) {
-        case OrderStatus.PENDING: return '待支付';
-        case OrderStatus.PAID: return '已支付';
-        case OrderStatus.USED: return '已使用';
-        case OrderStatus.REFUNDED: return '已退款';
-        case OrderStatus.EXPIRED: return '已过期';
-        default: return '未知状态';
-      }
+      const statusMap = {
+        'PENDING': '待支付',
+        'PAID': '已支付',
+        'USED': '已使用',
+        'REFUNDED': '已退款',
+        'EXPIRED': '已过期'
+      };
+      return statusMap[status] || '未知状态';
     },
     getStatusClass(status) {
-      switch (status) {
-        case OrderStatus.PAID: return 'status-paid';
-        case OrderStatus.USED: return 'status-used';
-        case OrderStatus.REFUNDED: return 'status-refunded';
-        case OrderStatus.EXPIRED: return 'status-expired';
-        default: return 'status-pending';
-      }
+      return `status-${status.toLowerCase()}`;
     },
-    viewOrderDetail(orderId) {
-      this.selectedOrder = getOrderById(orderId);
-      if (this.selectedOrder) {
-        this.showVoucherModal = true;
+    async viewOrderDetail(orderId) {
+      try {
+        const response = await axios.get(`/api/orders/${orderId}`, {
+          withCredentials: true
+        });
+        if (response.data.code === 200) {
+          this.selectedOrder = response.data.data;
+          this.showVoucherModal = true;
+        }
+      } catch (error) {
+        console.error('获取订单详情失败:', error);
       }
     },
     closeVoucherModal() {
@@ -108,6 +124,9 @@ export default {
     },
     getMerchantById(merchantId) {
       return merchants.find(m => m.id === merchantId) || {};
+    },
+    goBack() {
+      this.$router.push('/');
     }
   }
 }
@@ -115,16 +134,28 @@ export default {
 
 <style scoped>
 .my-orders {
-  padding: 32px 20px 40px 20px;
+  padding: 120px 20px 40px 20px;
   max-width: 100%;
   width: 100%;
   margin: 0 auto;
   background: #f7f8fa;
   min-height: 100vh;
   box-sizing: border-box;
+  position: relative;
+}
+
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  width: 90%;
+  margin: 40px auto 0;  /* 增加顶部外边距 */
+  padding-top: 200px;   /* 增加顶部内边距 */
 }
 
 .page-title {
+  padding-top: 60px;  /* 增加标题的顶部内边距 */
+  margin-top: 0;
   font-size: 32px;
   font-weight: bold;
   margin-bottom: 40px;
@@ -282,6 +313,61 @@ export default {
   background: linear-gradient(90deg,#06b9b6,#4CAF50);
 }
 
+@media (max-width: 768px) {
+  .orders-list {
+    width: 100%;
+  }
+  
+  .order-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .order-price {
+    margin-top: 20px;
+    align-items: flex-start;
+    width: 100%;
+  }
+  
+  .view-detail-button {
+    width: 100%;
+    text-align: center;
+  }
+}
+/* 修改返回按钮样式 */
+.fixed-action-buttons {
+  position: fixed;
+  left: 20px;
+  top: 20px;
+  z-index: 1000;
+}
+
+.action-button {
+  padding: 8px 20px;
+  background: linear-gradient(90deg,#4CAF50,#06b9b6);
+  color: #fff;
+  border: none;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.action-button.secondary {
+  background: #fff;
+  color: #666;
+  border: 1px solid #ddd;
+}
+
+.action-button.secondary:hover {
+  background: #f5f5f5;
+  color: #333;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transform: translateY(-2px);
+}
+
+/* 只保留一个媒体查询块 */
 @media (max-width: 768px) {
   .orders-list {
     width: 100%;

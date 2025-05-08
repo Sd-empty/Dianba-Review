@@ -115,7 +115,7 @@
 </template>
 
 <script>
-import { merchants, getMerchantDealPackages, createOrder, getCurrentUser } from '../mock/merchants';
+import axios from 'axios';
 import DealPackageDetail from '../components/DealPackageDetail.vue';
 import OrderConfirmation from '../components/OrderConfirmation.vue';
 import VoucherDisplay from '../components/VoucherDisplay.vue';
@@ -143,62 +143,94 @@ export default {
     this.loadMerchantDetails();
   },
   methods: {
-    loadMerchantDetails() {
-      const merchantId = parseInt(this.$route.params.id);
-      this.merchant = merchants.find(m => m.id === merchantId);
-      
-      // 加载团购套餐
-      if (this.merchant) {
-        this.dealPackages = getMerchantDealPackages(merchantId);
+    async loadMerchantDetails() {
+      try {
+        const merchantId = parseInt(this.$route.params.id);
+        const response = await axios.get(`/api/merchants/${merchantId}`);
+        if (response.data.code === 200) {
+          // 处理商家数据，添加图片URL前缀
+          const merchantData = response.data.data;
+          this.merchant = {
+            ...merchantData,
+            images: merchantData.images 
+              ? merchantData.images.split(',').map(img => `http://localhost:8080${img}`)
+              : [],
+            coverImageUrl: merchantData.coverImageUrl 
+              ? `http://localhost:8080${merchantData.coverImageUrl}`
+              : 'https://via.placeholder.com/300x200?text=暂无图片'
+          };
+          
+          // 加载团购套餐
+          const packagesResponse = await axios.get(`/api/deal-packages/merchant/${merchantId}`);
+          if (packagesResponse.data.code === 200) {
+            this.dealPackages = packagesResponse.data.data;
+          }
+        }
+      } catch (error) {
+        console.error('加载商家详情失败:', error);
       }
     },
     goBack() {
       this.$router.push('/explore');
     },
     handleImageError(e) {
-      e.target.src = new URL('@/assets/default-cover.jpg', import.meta.url).href;
+      // 图片加载失败时使用占位图
+      if (!e.target.src.includes('placeholder')) {
+        e.target.src = 'https://via.placeholder.com/300x200?text=暂无图片';
+      }
     },
     viewDealPackage(packageId) {
-      // 查找并设置选中的套餐
       this.selectedPackage = this.dealPackages.find(p => p.id === packageId);
       if (this.selectedPackage) {
         this.showPackageDetail = true;
       }
     },
-    placeOrder(packageId) {
-      const user = getCurrentUser();
-      if (!user) {
+    async placeOrder(packageId) {
+      try {
+        // 检查登录状态
+        const authResponse = await axios.get('/api/auth/check', {
+          withCredentials: true
+        });
+        
+        if (!authResponse.data.data.isLoggedIn) {
+          this.$router.push('/login');
+          return;
+        }
+        
+        // 获取套餐信息
+        const packageInfo = this.dealPackages.find(p => p.id === packageId);
+        if (!packageInfo) return;
+        
+        // 设置选中的套餐并显示订单确认页面
+        this.selectedPackage = packageInfo;
+        this.showOrderConfirmation = true;
+      } catch (error) {
+        console.error('检查登录状态失败:', error);
         this.$router.push('/login');
-        return;
       }
-      
-      // 获取套餐信息
-      const packageInfo = this.dealPackages.find(p => p.id === packageId);
-      if (!packageInfo) return;
-      
-      // 设置选中的套餐并显示订单确认页面
-      this.selectedPackage = packageInfo;
-      this.showOrderConfirmation = true;
     },
     
-    // 确认订单方法
-    confirmOrder(orderData) {
+    async confirmOrder(orderData) {
       try {
         // 创建订单
-        const user = getCurrentUser();
-        const order = createOrder(
-          user.id, 
-          orderData.packageId, 
-          orderData.couponId, 
-          orderData.finalAmount
-        );
+        const response = await axios.post('/api/orders', {
+          packageId: orderData.packageId,
+          couponId: orderData.couponId,
+          finalAmount: orderData.finalAmount
+        }, {
+          withCredentials: true
+        });
         
-        // 设置创建的订单和券码，并显示券码页面
-        this.createdOrder = order;
-        this.generatedVoucher = order.voucher;
-        this.showOrderConfirmation = false;
-        this.showVoucherDisplay = true;
+        if (response.data.code === 200) {
+          this.createdOrder = response.data.data;
+          this.generatedVoucher = response.data.data.voucher;
+          this.showOrderConfirmation = false;
+          this.showVoucherDisplay = true;
+        } else {
+          throw new Error(response.data.message);
+        }
       } catch (error) {
+        console.error('下单失败:', error);
         alert('下单失败: ' + error.message);
       }
     }

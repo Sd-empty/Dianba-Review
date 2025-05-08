@@ -38,23 +38,50 @@ public class DataInitializer implements CommandLineRunner {
         // ------------------------------
         // 商家1：新发现（五角场万达店）- 关联2个套餐
         Merchant xinFaXian = createMinimalMerchantIfNotExists(
-                "新发现（五角场万达店）",
-                "中餐",
-                "上海市杨浦区五角场万达广场"  // 地址为必要字段（根据实体类定义）
+                "新发现（五角场万达店）",          // name
+                "中餐",                           // category
+                "上海市杨浦区五角场万达广场1号",    // address
+                120.0,                          // averageCost
+                4.8,                           // rating
+                98.0,                          // price
+                "/merchants/huoguo1.jpg,/merchants/huoguo2.jpg,/merchants/huoguo3.jpg",  // images
+                "10:00-22:00",                // businessHours
+                "010-12345678",               // phone
+                "/merchants/huoguo1.jpg",     // coverImageUrl
+                188.0,                        // maxPrice
+                68.0                          // minPrice
         );
-
-        // 商家2：茶百道（五角场中心店）- 关联1个套餐
-        Merchant chaBaiDao = createMinimalMerchantIfNotExists(
-                "茶百道（五角场中心店）",
-                "奶茶",
-                "上海市杨浦区五角场中心"
-        );
-
-        // 商家3：喜茶（五角场万达店）- 关联1个套餐
+        
+        // 商家2：喜茶（五角场万达店）- 关联1个套餐
         Merchant heeTea = createMinimalMerchantIfNotExists(
                 "喜茶（五角场万达店）",
                 "奶茶",
-                "上海市杨浦区五角场万达广场"
+                "上海市杨浦区五角场万达广场2号",
+                45.0,
+                4.5,
+                35.0,
+                "/merchants/xingbake1.jpg,/merchants/xingbake2.jpg,/merchants/xingbake3.jpg",
+                "08:00-21:00",
+                "010-87654321",
+                "/merchants/xingbake1.jpg",
+                58.0,
+                28.0
+        );
+        
+        // 商家3：茶百道（五角场中心店）- 关联1个套餐
+        Merchant chaBaiDao = createMinimalMerchantIfNotExists(
+                "茶百道（五角场中心店）",
+                "奶茶",
+                "上海市杨浦区五角场苏宁易购2号",
+                25.0,
+                4.4,
+                20.0,
+                "/merchants/chabaidao1.jpg,/merchants/chabaidao2.jpg,/merchants/chabaidao3.jpg",
+                "09:00-22:00",
+                "010-34567890",
+                "/merchants/chabaidao1.jpg",
+                35.0,
+                12.0
         );
         // ------------------------------
         // 2. 初始化套餐（仅存储必要字段）
@@ -63,29 +90,29 @@ public class DataInitializer implements CommandLineRunner {
         createMinimalDealPackage(
                 xinFaXian.getId(),
                 "家庭小聚三人餐",
-                new BigDecimal("199.00"),
+                199.00,  // 改为 Double
                 "中餐"
         );
         createMinimalDealPackage(
                 xinFaXian.getId(),
                 "招牌甄选三人餐",
-                new BigDecimal("209.00"),
+                209.00,  // 改为 Double
                 "中餐"
         );
-
+    
         // 商家2的套餐
         createMinimalDealPackage(
                 chaBaiDao.getId(),
                 "葡萄系列3选1",
-                new BigDecimal("11.00"),
+                11.00,   // 改为 Double
                 "奶茶"
         );
-
+    
         // 商家3的套餐
         createMinimalDealPackage(
                 heeTea.getId(),
                 "时令白芭乐2选1",
-                new BigDecimal("19.00"),
+                19.00,   // 改为 Double
                 "奶茶"
         );
 
@@ -216,20 +243,41 @@ public class DataInitializer implements CommandLineRunner {
     //-----------------------------------------
     // 商家初始化方法（仅存储必要字段）
     //-----------------------------------------
-    private Merchant createMinimalMerchantIfNotExists(String name, String category, String address) {
+    private Merchant createMinimalMerchantIfNotExists(String name, String category, String address, Double averageCost, Double rating, Double price, String images, String businessHours, String phone, String coverImageUrl, Double maxPrice, Double minPrice) {
         Merchant existingMerchant = merchantRepository.findByName(name);
         if (existingMerchant != null) return existingMerchant;
-
+    
         Merchant merchant = new Merchant();
         merchant.setName(name);
         merchant.setCategory(category);
         merchant.setAddress(address);
-
-        // 设置默认值（非空字段必须赋值）
-        merchant.setAverageCost(0.0);    // 默认值
-        merchant.setRating(5.0);         // 默认评分
-        merchant.setPrice(0.0);          // 默认价格
-
+        merchant.setAverageCost(averageCost);   
+        merchant.setRating(rating);         
+        merchant.setPrice(price);
+        merchant.setImages(images);
+        merchant.setBusinessHours(businessHours);
+        merchant.setPhone(phone);
+        merchant.setCoverImageUrl(coverImageUrl);       
+        merchant.setMaxPrice(maxPrice);
+        merchant.setMinPrice(minPrice);
+    
+        // 添加默认值，避免 null 或 0.0
+        if (merchant.getAverageCost() == null || merchant.getAverageCost() == 0.0) {
+            merchant.setAverageCost(50.0);  // 设置默认均价
+        }
+        if (merchant.getRating() == null || merchant.getRating() == 0.0) {
+            merchant.setRating(4.5);  // 设置默认评分
+        }
+        if (merchant.getPrice() == null || merchant.getPrice() == 0.0) {
+            merchant.setPrice(30.0);  // 设置默认价格
+        }
+        if (merchant.getMaxPrice() == null || merchant.getMaxPrice() == 0.0) {
+            merchant.setMaxPrice(100.0);  // 设置默认最高价
+        }
+        if (merchant.getMinPrice() == null || merchant.getMinPrice() == 0.0) {
+            merchant.setMinPrice(20.0);  // 设置默认最低价
+        }
+    
         return merchantRepository.save(merchant);
     }
 
@@ -239,18 +287,18 @@ public class DataInitializer implements CommandLineRunner {
     private void createMinimalDealPackage(
             Long merchantId,
             String title,
-            BigDecimal price,
+            Double price,
             String category
     ) {
         if (dealPackageRepository.existsByTitleAndMerchantId(title, merchantId)) return;
-
+    
         DealPackage dealPackage = new DealPackage();
         dealPackage.setMerchantId(merchantId);
         dealPackage.setTitle(title);
-        dealPackage.setPrice(price);
+        dealPackage.setPrice(new BigDecimal(String.valueOf(price)));  // 将 Double 转换为 BigDecimal
         dealPackage.setCategory(category);
-        dealPackage.setSales(0); // 销量初始化为0
-
+        dealPackage.setSales(0);
+    
         dealPackageRepository.save(dealPackage);
     }
 }
