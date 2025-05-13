@@ -21,6 +21,10 @@ public class DealPackageService {
 
     @Autowired
     private DealPackageRepository dealPackageRepository;
+    // 根据id查询套餐
+    public DealPackage findById(Long id) {
+        return dealPackageRepository.findById(id).orElse(null);
+    }
 
     /**
      * 更新套餐销量

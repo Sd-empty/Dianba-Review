@@ -1,11 +1,9 @@
 <template>
   <div class="my-orders">
-    <!-- 固定的返回按钮 -->
     <div class="fixed-action-buttons">
       <button @click="goBack" class="action-button secondary">返回首页</button>
     </div>
     
-    <!-- 其他内容保持不变 -->
     <h1 class="page-title">我的订单</h1>
     <div v-if="orders.length === 0" class="no-orders">
       <div class="empty-icon">🍜</div>
@@ -21,9 +19,9 @@
       >
         <div class="order-header">
           <span class="merchant-name">{{ order.merchantName }}</span>
-          <span class="order-status" :class="getStatusClass(order.status)">
+          <!--<span class="order-status" :class="getStatusClass(order.status)">
             {{ getStatusText(order.status) }}
-          </span>
+          </span>-->
         </div>
         <div class="order-content">
           <div class="package-info">
@@ -45,7 +43,7 @@
       v-if="showVoucherModal && selectedOrder && selectedOrder.voucher"
       :voucher="selectedOrder.voucher"
       :order="selectedOrder"
-      :merchant="getMerchantById(selectedOrder.merchantId)"
+      :merchant="{ id: selectedOrder.merchantId, name: selectedOrder.merchantName, address: selectedOrder.merchantAddress }"
       @close="closeVoucherModal"
     />
   </div>
@@ -102,17 +100,14 @@ export default {
     getStatusClass(status) {
       return `status-${status.toLowerCase()}`;
     },
-    async viewOrderDetail(orderId) {
-      try {
-        const response = await axios.get(`/api/orders/${orderId}`, {
-          withCredentials: true
-        });
-        if (response.data.code === 200) {
-          this.selectedOrder = response.data.data;
-          this.showVoucherModal = true;
-        }
-      } catch (error) {
-        console.error('获取订单详情失败:', error);
+    viewOrderDetail(orderId) {
+      // 直接从已加载的 orders 中查找对应订单
+      const order = this.orders.find(o => o.id === orderId);
+      if (order) {
+        this.selectedOrder = order;
+        this.showVoucherModal = true;
+      } else {
+        console.error('未找到对应订单');
       }
     },
     closeVoucherModal() {
@@ -121,9 +116,6 @@ export default {
     },
     goToExplore() {
       this.$router.push('/explore');
-    },
-    getMerchantById(merchantId) {
-      return merchants.find(m => m.id === merchantId) || {};
     },
     goBack() {
       this.$router.push('/');

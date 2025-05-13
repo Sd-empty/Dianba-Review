@@ -10,9 +10,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.springboot101.controller.OrderDetailVO;
+import com.example.springboot101.entity.Voucher;
+import org.springframework.beans.BeanUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -38,6 +42,10 @@ public class OrderService {
     private CouponStrategyFactory couponStrategyFactory; // 注入策略工厂
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+    @Autowired
+    private MerchantRepository merchantRepository;
+    @Autowired
+    private VoucherRepository voucherRepository;
 
     @Autowired
     private List<CouponValidator> couponValidators; // Spring 会自动收集所有实现类
@@ -72,7 +80,7 @@ public class OrderService {
         Order savedOrder = orderRepository.save(order);
 
         // 发布领域事件
-        eventPublisher.publishEvent(new OrderCreatedEvent(savedOrder.getId(), couponId));
+        eventPublisher.publishEvent(new OrderCreatedEvent(savedOrder.getId(), couponId, userId));
 
         return savedOrder;
     }
@@ -121,5 +129,46 @@ public class OrderService {
         return orderRepository.findById(orderId)
                 .filter(order -> order.getUserId().equals(userId))
                 .orElseThrow(SecurityException::new);
+    }
+    
+    public List<OrderDetailVO> getMyOrders(Long userId) {
+        List<Order> orders = orderRepository.findByUserIdOrderByCreateTimeDesc(userId);
+        List<OrderDetailVO> result = new ArrayList<>();
+        for (Order order : orders) {
+            OrderDetailVO vo = new OrderDetailVO();
+            vo.id = order.getId();
+            vo.finalAmount = order.getAmount();
+            vo.createTime = order.getCreateTime();
+            vo.status = order.getStatus();
+    
+            // 查询套餐
+            DealPackage dealPackage = dealPackageRepository.findById(order.getDealPackageId()).orElse(null);
+            if (dealPackage != null) {
+                vo.packageTitle = dealPackage.getTitle();
+                vo.packageDescription = dealPackage.getDescription();
+                vo.merchantId = dealPackage.getMerchantId();
+            }
+    
+            // 查询商家
+            if (vo.merchantId != null) {
+                Merchant merchant = merchantRepository.findById(vo.merchantId).orElse(null);
+                if (merchant != null) {
+                    vo.merchantName = merchant.getName();
+                    vo.merchantAddress = merchant.getAddress();
+                }
+            }
+    
+            // 查询券码
+            List<Voucher> vouchers = voucherRepository.findByOrderId(order.getId());
+            if (!vouchers.isEmpty()) {
+                Voucher voucher = vouchers.get(0);
+                OrderDetailVO.VoucherVO voucherVO = new OrderDetailVO.VoucherVO();
+                voucherVO.code = voucher.getCode();
+                voucherVO.expiryTime = voucher.getExpireTime() != null ? voucher.getExpireTime() : null;
+                vo.voucher = voucherVO;
+            }
+            result.add(vo);
+        }
+        return result;
     }
 }
