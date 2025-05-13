@@ -18,6 +18,12 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
      */
     List<Coupon> findByType(CouponType type);
 
+    /**
+     * 查询新人专享券
+     * @param isForNewUser 是否为新人券
+     * @return 新人专享券列表
+     */
+    List<Coupon> findByIsForNewUser(boolean isForNewUser);
 
     // 根据标题判断是否存在
     boolean existsByTitle(String title);

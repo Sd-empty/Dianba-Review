@@ -18,9 +18,9 @@ public interface VoucherRepository extends JpaRepository<Voucher, String> {
     List<Voucher> findByOrderId(Long orderId);
 
     /**
-     * 生成唯一券码（需在Service层调用）
+     * 生成唯一券码（需在Service层调用）（弃用，直接在server层本地生成）
      * @return 16位唯一数字字符串
      */
-    @Query(nativeQuery = true, value = "SELECT LPAD(FLOOR(RANDOM() * 9999999999999999)::BIGINT, 16, '0')")
+    @Query(nativeQuery = true, value = "SELECT LPAD(FLOOR(RAND() * 9999999999999999), 16, '0')")
     String generateUniqueCode();
 }

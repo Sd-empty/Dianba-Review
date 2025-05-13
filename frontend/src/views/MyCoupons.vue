@@ -34,14 +34,14 @@
         >
           <div class="coupon-content">
             <div class="coupon-header">
-              <h3>{{ coupon.couponData.title }}</h3>
-              <span class="coupon-type" :class="getCouponTypeClass(coupon.couponData)">
-                {{ getCouponTypeText(coupon.couponData) }}
+              <h3>{{ coupon.couponData?.title || '优惠券' }}</h3>
+              <span class="coupon-type" :class="getCouponTypeClass(coupon.couponData || {})">
+                {{ getCouponTypeText(coupon.couponData || {}) }}
               </span>
             </div>
             
             <div class="coupon-details">
-              <p class="coupon-description">{{ coupon.couponData.description }}</p>
+              <p class="coupon-description">{{ coupon.couponData?.description || '' }}</p>
               <p class="coupon-validity">
                 <span class="validity-label">有效期至：</span>
                 <span :class="{'expiry-soon': isExpiringSoon(coupon)}">
@@ -121,9 +121,9 @@ export default {
   computed: {
     tabs() {
       return [
-        { name: '未使用', count: this.coupons.unused.length },
-        { name: '已使用', count: this.coupons.used.length },
-        { name: '已过期', count: this.coupons.expired.length }
+        { name: '未使用', count: this.coupons.unused ? this.coupons.unused.length : 0 },
+        { name: '已使用', count: this.coupons.used ? this.coupons.used.length : 0 },
+        { name: '已过期', count: this.coupons.expired ? this.coupons.expired.length : 0 }
       ];
     },
     currentCoupons() {
@@ -174,50 +174,95 @@ export default {
         const response = await axios.get('/api/coupons/my', {
           withCredentials: true
         });
-        if (response.data.code === 200) {
-          this.coupons = response.data.data;
+        if (response.data.code === 200 && response.data.data) {
+          // 处理优惠券数据，分类为未使用、已使用和已过期
+          const coupons = response.data.data;
+          const now = new Date();
+          
+          // 转换数据结构，确保每个优惠券对象都有couponData属性
+          const processedCoupons = coupons.map(coupon => {
+            // 如果coupon已经有couponData属性，直接返回
+            if (coupon.couponData) return coupon;
+            
+            // 否则，创建一个新的对象结构
+            return {
+              id: coupon.id,
+              status: coupon.status,
+              expiryTime: coupon.expireTime,
+              couponData: {
+                title: coupon.title || '优惠券',
+                description: coupon.description || '',
+                type: coupon.type || 'FIXED',
+                threshold: coupon.threshold || 0,
+                maxDiscount: coupon.maxDiscount || 0,
+                discountRate: coupon.discountRate || 1,
+                applicableCategory: coupon.applicableCategory || '',
+                applicableMerchant: coupon.applicableMerchant || ''
+              }
+            };
+          });
+          
+          this.coupons = {
+            unused: processedCoupons.filter(c => c.status === 'UNUSED' && (!c.expiryTime || new Date(c.expiryTime) > now)),
+            used: processedCoupons.filter(c => c.status === 'USED'),
+            expired: processedCoupons.filter(c => c.status === 'EXPIRED' || (c.expiryTime && new Date(c.expiryTime) <= now))
+          };
         }
       } catch (error) {
-        console.error('获取优惠券失败:', error);
+        console.error('获取优惠券列表失败:', error);
       }
     },
     
     getCouponStatusClass(coupon) {
-      return `${coupon.status.toLowerCase()}-coupon`;
+      if (coupon.status === 'USED') return 'coupon-used';
+      if (coupon.status === 'EXPIRED') return 'coupon-expired';
+      if (this.isExpiringSoon(coupon)) return 'coupon-expiring';
+      return '';
     },
     
-    getCouponTypeClass(couponData) {
-      switch (couponData.type) {
-        case 'CASH':
-          return 'cash-type';
-        case 'DISCOUNT':
-          return 'discount-type';
-        case 'FIXED_PRICE':
-          return 'fixed-price-type';
-        default:
-          return '';
+    getCouponTypeClass(coupon) {
+      if (!coupon) return '';
+      switch (coupon.type) {
+        case 'FIXED': return 'type-fixed';
+        case 'DISCOUNT': return 'type-discount';
+        case 'TARGET': return 'type-target';
+        default: return '';
       }
     },
     
-    getCouponTypeText(couponData) {
-      switch (couponData.type) {
-        case 'CASH':
-          return `立减${couponData.amount}元`;
-        case 'DISCOUNT':
-          return `${couponData.discount * 10}折券`;
-        case 'FIXED_PRICE':
-          return couponData.fixedPrice === 0 ? '免单券' : `减至${couponData.fixedPrice}元`;
-        default:
-          return '优惠券';
+    getCouponTypeText(coupon) {
+      if (!coupon) return '优惠券';
+      switch (coupon.type) {
+        case 'FIXED': return '满减券';
+        case 'DISCOUNT': return '折扣券';
+        case 'TARGET': return '秒杀券';
+        default: return '优惠券';
       }
     },
     
+    isExpiringSoon(coupon) {
+      if (!coupon.expireTime) return false;
+      const expireDate = new Date(coupon.expireTime);
+      const now = new Date();
+      // 24小时内过期视为即将过期
+      return expireDate > now && (expireDate - now) < 24 * 60 * 60 * 1000;
+    },
+
     formatDate(dateString) {
       if (!dateString) return '永久有效';
       const date = new Date(dateString);
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     },
     
+    getEmptyStateText() {
+      switch (this.activeTab) {
+        case 0: return '暂无可用优惠券，快去领取吧！';
+        case 1: return '暂无已使用的优惠券';
+        case 2: return '暂无已过期的优惠券';
+        default: return '暂无优惠券';
+      }
+    },
+
     isExpiringSoon(coupon) {
       if (!coupon.expiryTime) return false;
       
@@ -226,19 +271,6 @@ export default {
       const diffDays = Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
       
       return diffDays <= 3 && diffDays > 0;
-    },
-    
-    getEmptyStateText() {
-      switch (this.activeTab) {
-        case 0:
-          return '您暂无可用优惠券，快去领取吧！';
-        case 1:
-          return '您暂无已使用的优惠券';
-        case 2:
-          return '您暂无已过期的优惠券';
-        default:
-          return '暂无优惠券';
-      }
     },
     
     goToExplore() {

@@ -16,15 +16,6 @@
         </div>
         
         <div class="package-section">
-          <h4>套餐内容</h4>
-          <ul class="package-content-list">
-            <li v-for="(item, index) in package.content" :key="index">
-              {{ item }}
-            </li>
-          </ul>
-        </div>
-        
-        <div class="package-section">
           <h4>销量</h4>
           <p>已售 {{ package.sales }} 份</p>
         </div>

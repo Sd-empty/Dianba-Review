@@ -37,10 +37,19 @@ public class VoucherService {
 
         Voucher voucher = new Voucher();
         voucher.setOrderId(orderId);
-        voucher.setCode(voucherRepository.generateUniqueCode());
-       // voucher.setQrCode(qrCodeUtil.generateQRCode(voucher.getCode()));
+        voucher.setCode(generate16DigitCode()); // 替换为本地生成方法
+        // voucher.setQrCode(qrCodeUtil.generateQRCode(voucher.getCode()));
         voucher.setStatus(VoucherStatus.UNUSED);
         return voucherRepository.save(voucher);
+    }
+
+    // 新增本地生成16位数字字符串的方法
+    private String generate16DigitCode() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 16; i++) {
+            sb.append((int) (Math.random() * 10));
+        }
+        return sb.toString();
     }
 
     /**

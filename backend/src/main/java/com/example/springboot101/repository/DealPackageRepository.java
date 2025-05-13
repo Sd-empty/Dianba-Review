@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import java.util.List;
 
 @Repository
 public interface DealPackageRepository extends JpaRepository<DealPackage, Long> {
@@ -19,4 +20,11 @@ public interface DealPackageRepository extends JpaRepository<DealPackage, Long> 
     void increaseSales(Long packageId, Integer increment);
 
     boolean existsByTitleAndMerchantId(String title, Long merchantId);
+    
+    /**
+     * 根据商家ID查询所有套餐
+     * @param merchantId 商家ID
+     * @return 该商家的所有套餐列表
+     */
+    List<DealPackage> findByMerchantId(Long merchantId);
 }

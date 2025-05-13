@@ -91,13 +91,15 @@ public class DataInitializer implements CommandLineRunner {
                 xinFaXian.getId(),
                 "家庭小聚三人餐",
                 199.00,  // 改为 Double
-                "中餐"
+                "中餐",
+                "经典三人套餐，包含招牌红烧肉一份、宫保鸡丁一份、干煸四季豆一份、米饭三份、饮料三杯，满足家庭聚餐需求。"
         );
         createMinimalDealPackage(
                 xinFaXian.getId(),
                 "招牌甄选三人餐",
                 209.00,  // 改为 Double
-                "中餐"
+                "中餐",
+                "招牌精选三人套餐，包含特色东坡肉一份、麻婆豆腐一份、清炒时蔬一份、米饭三份、甜点三份，尽享美味佳肴。"
         );
     
         // 商家2的套餐
@@ -105,7 +107,8 @@ public class DataInitializer implements CommandLineRunner {
                 chaBaiDao.getId(),
                 "葡萄系列3选1",
                 11.00,   // 改为 Double
-                "奶茶"
+                "奶茶",
+                "精选优质葡萄，三种口味任选其一：葡萄奶茶、葡萄果茶、葡萄冰沙，清爽解渴。"
         );
     
         // 商家3的套餐
@@ -113,7 +116,8 @@ public class DataInitializer implements CommandLineRunner {
                 heeTea.getId(),
                 "时令白芭乐2选1",
                 19.00,   // 改为 Double
-                "奶茶"
+                "奶茶",
+                "新鲜白芭乐季节限定，两种口味任选其一：白芭乐多多、白芭乐清茶，口感清新自然。"
         );
 
         // 初始化用户（无需邮箱字段）
@@ -126,6 +130,9 @@ public class DataInitializer implements CommandLineRunner {
         Coupon westernFoodCoupon = initWesternFoodCoupon();    // 西餐减150元券
         Coupon heeTeaCoupon = initHeeTeaCoupon(heeTea);              // 喜茶免单券
         Coupon sixDiscountCoupon = initSixDiscountCoupon();    // 6折奖励券
+
+        // 初始化新人优惠券
+        initNewUserCoupons();
 
         // 为用户关联优惠券（假设用户Amy的ID=1，Bob的ID=2）
         assignCouponToUser(amy.getId(), secKillCoupon.getId());
@@ -240,6 +247,61 @@ public class DataInitializer implements CommandLineRunner {
         userCouponRepository.save(userCoupon);
     }
 
+    // 初始化新人优惠券
+private void initNewUserCoupons() {
+    // 1. 新人KFC9折券
+    if (!couponRepository.existsByTitle("新人KFC9折券")) {
+        Coupon kfcCoupon = Coupon.builder()
+                .setTitle("新人KFC9折券")
+                .setDescription("满10元可用、整单9折券、仅限KFC南区店使用")
+                .setType(CouponType.DISCOUNT)
+                .setThreshold(new BigDecimal("10"))
+                .setDiscountRate(0.9f)
+                .setApplicableMerchant(5L) // 假设KFC南区店的ID为5
+                .setValidHours(7 * 24) // 7天有效期
+                .setTotalQuota(10000)
+                .setUserLimit(1)
+                .setIsForNewUser(true)
+                .build();
+        couponRepository.save(kfcCoupon);
+    }
+    
+    // 2. 新人奶茶免单券
+    if (!couponRepository.existsByTitle("新人奶茶免单券")) {
+        Coupon milkTeaCoupon = Coupon.builder()
+                .setTitle("新人奶茶免单券")
+                .setDescription("无门槛免单券、最高抵扣15元、适用品类：奶茶")
+                .setType(CouponType.FIXED)
+                .setThreshold(new BigDecimal("0"))
+                .setMaxDiscount(new BigDecimal("15"))
+                .setApplicableCategory("奶茶")
+                .setValidHours(7 * 24) // 7天有效期
+                .setTotalQuota(100)
+                .setUserLimit(1)
+                .setIsForNewUser(true)
+                .build();
+        couponRepository.save(milkTeaCoupon);
+    }
+    
+    // 3. 新人100元优惠券
+    if (!couponRepository.existsByTitle("新人100元优惠券")) {
+        Coupon bigCoupon = Coupon.builder()
+                .setTitle("新人100元优惠券")
+                .setDescription("满200减100元券、全品类通用")
+                .setType(CouponType.FIXED)
+                .setThreshold(new BigDecimal("200"))
+                .setMaxDiscount(new BigDecimal("100"))
+                .setValidHours(24) // 1天有效期
+                .setTotalQuota(1)
+                .setUserLimit(1)
+                .setIsForNewUser(true)
+                .build();
+        couponRepository.save(bigCoupon);
+    }
+}
+
+
+    
     //-----------------------------------------
     // 商家初始化方法（仅存储必要字段）
     //-----------------------------------------
@@ -288,7 +350,8 @@ public class DataInitializer implements CommandLineRunner {
             Long merchantId,
             String title,
             Double price,
-            String category
+            String category,
+            String description
     ) {
         if (dealPackageRepository.existsByTitleAndMerchantId(title, merchantId)) return;
     
@@ -297,6 +360,7 @@ public class DataInitializer implements CommandLineRunner {
         dealPackage.setTitle(title);
         dealPackage.setPrice(new BigDecimal(String.valueOf(price)));  // 将 Double 转换为 BigDecimal
         dealPackage.setCategory(category);
+        dealPackage.setDescription(description);
         dealPackage.setSales(0);
     
         dealPackageRepository.save(dealPackage);

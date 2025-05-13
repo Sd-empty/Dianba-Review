@@ -2,7 +2,6 @@ package com.example.springboot101.controller;
 
 import com.example.springboot101.entity.Merchant;
 import com.example.springboot101.service.MerchantService;
-import com.example.springboot101.common.ApiResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
@@ -21,10 +20,10 @@ public class MerchantController {
     public ResponseEntity<?> getAllMerchants() {
         try {
             List<Merchant> merchants = merchantService.getAllMerchants();
-            return ResponseEntity.ok(new ApiResponse(200, "success", merchants));
+            return ResponseEntity.ok(new Response(200, "success", merchants));
         } catch (Exception e) {
             return ResponseEntity.status(500)
-                .body(new ApiResponse(500, "获取商家列表失败: " + e.getMessage(), null));
+                .body(new Response(500, "获取商家列表失败: " + e.getMessage(), null));
         }
     }
 
@@ -39,10 +38,10 @@ public class MerchantController {
         try {
             merchantService.saveSearchHistory(keyword, userId);
             List<Merchant> merchants = merchantService.searchMerchants(keyword, sortBy);
-            return ResponseEntity.ok(new ApiResponse(200, "success", merchants));
+            return ResponseEntity.ok(new Response(200, "success", merchants));
         } catch (Exception e) {
             return ResponseEntity.status(500)
-                .body(new ApiResponse(500, "搜索商家失败: " + e.getMessage(), null));
+                .body(new Response(500, "搜索商家失败: " + e.getMessage(), null));
         }
     }
 
@@ -60,10 +59,10 @@ public class MerchantController {
         try {
             List<Merchant> merchants = merchantService.filterMerchants(
                 minRating, maxRating, minPrice, maxPrice, minAverageCost, maxAverageCost);
-            return ResponseEntity.ok(new ApiResponse(200, "success", merchants));
+            return ResponseEntity.ok(new Response(200, "success", merchants));
         } catch (Exception e) {
             return ResponseEntity.status(500)
-                .body(new ApiResponse(500, "筛选商家失败: " + e.getMessage(), null));
+                .body(new Response(500, "筛选商家失败: " + e.getMessage(), null));
         }
     }
 
@@ -76,12 +75,12 @@ public class MerchantController {
             Merchant merchant = merchantService.getMerchantById(id);
             if (merchant == null) {
                 return ResponseEntity.status(404)
-                    .body(new ApiResponse(404, "商家不存在", null));
+                    .body(new Response(404, "商家不存在", null));
             }
-            return ResponseEntity.ok(new ApiResponse(200, "success", merchant));
+            return ResponseEntity.ok(new Response(200, "success", merchant));
         } catch (Exception e) {
             return ResponseEntity.status(500)
-                .body(new ApiResponse(500, "获取商家详情失败: " + e.getMessage(), null));
+                .body(new Response(500, "获取商家详情失败: " + e.getMessage(), null));
         }
     }
 }

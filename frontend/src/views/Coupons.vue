@@ -127,7 +127,7 @@ export default {
     },
     async loadCoupons() {
       try {
-        // 修改为获取新人优惠券的接口
+        // 获取新人优惠券的接口
         const response = await axios.get('/api/coupons/available', {
           withCredentials: true
         });
@@ -135,10 +135,11 @@ export default {
           // 处理优惠券数据
           this.availableCoupons = response.data.data.map(coupon => ({
             ...coupon,
-            expiryValue: 7, // 默认7天有效期
+            id: coupon.couponId || coupon.id, // 优先 couponId，没有则用 id
+            expiryValue: coupon.validHours ? (coupon.validHours / 24) : 7,
             expiryType: 'DAYS',
-            remainingQuantity: 100, // 默认数量
-            type: this.mapCouponType(coupon.type)
+            remainingQuantity: coupon.remainingQuantity, // 直接用后端字段
+            type: coupon.type
           }));
         }
       } catch (error) {
@@ -147,54 +148,7 @@ export default {
         this.messageType = 'error';
       }
     },
-    // 添加优惠券类型映射方法
-    mapCouponType(type) {
-      switch (type) {
-        case 'DISCOUNT':
-          return 'DISCOUNT';
-        case 'FIXED':
-          return 'CASH';
-        case 'TARGET':
-          return 'FIXED_PRICE';
-        default:
-          return type;
-      }
-    },
-    async claimCoupon(couponId) {
-      this.isClaimingCoupon = true;
-      this.currentClaimingId = couponId;
-      this.message = '';
-      
-      try {
-        const coupon = this.availableCoupons.find(c => c.id === couponId);
-        const response = await axios.post('/api/coupons/claim', null, {
-          params: {
-            type: coupon.type
-          },
-          withCredentials: true
-        });
-        
-        if (response.data.code === 200) {
-          this.claimedCouponIds.push(couponId);
-          this.message = '领取成功';
-          this.messageType = 'success';
-          await this.loadUserCoupons(); // 重新加载用户优惠券
-        } else {
-          this.message = response.data.message || '领取失败';
-          this.messageType = 'error';
-        }
-      } catch (error) {
-        console.error('领取优惠券失败:', error);
-        this.message = error.response?.data?.message || '领取失败，请稍后再试';
-        this.messageType = 'error';
-      } finally {
-        this.isClaimingCoupon = false;
-        this.currentClaimingId = null;
-        setTimeout(() => {
-          this.message = '';
-        }, 3000);
-      }
-    },
+
     async loadUserCoupons() {
       this.isLoading = true;
       this.error = null;
@@ -203,8 +157,12 @@ export default {
           withCredentials: true
         });
         if (response.data.code === 200) {
-          // 解析返回的字符串数据为对象
-          this.coupons = JSON.parse(response.data.data);
+          // 检查返回的数据类型，如果是字符串则解析，如果已经是对象则直接使用
+          if (typeof response.data.data === 'string') {
+            this.coupons = JSON.parse(response.data.data);
+          } else {
+            this.coupons = response.data.data;
+          }
         } else {
           this.error = response.data.message || '获取优惠券失败';
         }
@@ -215,16 +173,76 @@ export default {
         this.isLoading = false;
       }
     },
+
+    getCouponTypeClass(coupon) {
+      switch (coupon.type) {
+        case 'FIXED': return 'type-fixed';
+        case 'DISCOUNT': return 'type-discount';
+        case 'TARGET': return 'type-target';
+        default: return '';
+      }
+    },
+
     getCouponTypeText(coupon) {
       if (coupon.type === 'DISCOUNT') {
-        return `${coupon.discount * 10}折券`;
+        // 兼容 discountRate 和 discount 字段
+        const rate = coupon.discountRate ?? coupon.discount;
+        if (rate) {
+          // 保留一位小数
+          return `${(rate * 10).toFixed(1)}折券`;
+        } else {
+          return '折扣券';
+        }
       } else if (coupon.type === 'FIXED_PRICE') {
         return `免单券`;
       } else if (coupon.type === 'CASH') {
         return `立减${coupon.amount}元`;
+      } else if (coupon.type === 'FIXED') {
+        if (coupon.threshold && coupon.threshold > 0) {
+          return `满${coupon.threshold}减${coupon.maxDiscount}`;
+        } else {
+          return `最高减${coupon.maxDiscount}`;
+        }
+      } else if (coupon.type === 'TARGET') {
+        return `${coupon.fixedPrice}元秒杀`;
       }
-      return '';
+      return '优惠券';
     },
+
+    async claimCoupon(couponId) {
+      if (this.isClaimingCoupon) return;
+      this.isClaimingCoupon = true;
+      this.currentClaimingId = couponId;
+      try {
+        // 发送领取请求（改为按ID领取）
+        const response = await axios.post('/api/coupons/claimById', null, {
+          params: { couponId },
+          withCredentials: true
+        });
+        if (response.data.code === 200) {
+          this.message = '领取成功！';
+          this.messageType = 'success';
+          this.claimedCouponIds.push(couponId);
+          // 本地减少剩余数量
+          const index = this.availableCoupons.findIndex(c => c.id === couponId);
+          if (index !== -1) {
+            this.availableCoupons[index].remainingQuantity--;
+          }
+        } else {
+          this.message = response.data.msg || '领取失败，请稍后重试';
+          this.messageType = 'error';
+        }
+      } catch (error) {
+        console.error('领取优惠券失败:', error);
+        this.message = error.response?.data?.msg || '领取失败，请稍后重试';
+        this.messageType = 'error';
+      } finally {
+        this.isClaimingCoupon = false;
+        this.currentClaimingId = null;
+        setTimeout(() => { this.message = ''; }, 3000);
+      }
+    },
+    
     getCouponTypeClass(coupon) {
       if (coupon.type === 'DISCOUNT') {
         return 'discount';

@@ -1,10 +1,16 @@
 package com.example.springboot101.entity;
 
 import jakarta.persistence.*;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import java.util.Collection;
+import java.util.Collections;
 
 @Entity
 @Table(name = "users")  // 数据库中的表名
-public class User {
+public class User implements UserDetails {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,6 +43,7 @@ public class User {
         return id;
     }
 
+    @Override
     public String getUsername() {
         return username;
     }
@@ -46,6 +53,7 @@ public class User {
     }
 
     // 存储数据库的是加密之后的值
+    @Override
     public String getPassword() {
         return password;
     }
@@ -54,4 +62,30 @@ public class User {
         this.password = password;
     }
 
+    // UserDetails 接口实现
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        // 简单起见，所有用户都赋予 USER 角色
+        return Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"));
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return true;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return true;
+    }
 }

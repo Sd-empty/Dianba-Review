@@ -56,6 +56,9 @@ public class Coupon {
     @Column
     private Integer userLimit; // 每人限领
 
+    @Column
+    private boolean isForNewUser; // 是否为新用户券
+
     public Coupon() {
     }
 
@@ -127,6 +130,16 @@ public class Coupon {
 
         public CouponBuilder setUserLimit(Integer limit) {
             coupon.setUserLimit(limit);
+            return this;
+        }
+
+        public CouponBuilder setDescription(String description) {
+            coupon.setDescription(description);
+            return this;
+        }
+
+        public CouponBuilder setIsForNewUser(boolean isForNewUser) {
+            coupon.setIsForNewUser(isForNewUser);
             return this;
         }
 
@@ -270,4 +283,11 @@ public class Coupon {
         this.userLimit = userLimit;
     }
 
+    public void setIsForNewUser(boolean isForNewUser) {
+        this.isForNewUser = isForNewUser;
+    }
+
+    public boolean getIsForNewUser() {
+        return isForNewUser;
+    }
 }

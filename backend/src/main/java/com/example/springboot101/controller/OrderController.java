@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
  * @author YourName
  */
 @RestController
-@RequestMapping("/orders")
+@RequestMapping("/api/orders")
 public class OrderController {
 
     @Autowired
@@ -44,7 +44,7 @@ public class OrderController {
                 request.getDealPackageId(),
                 request.getCouponId()
         );
-        return new Response(200, "订单创建成功", order.getId().toString());
+        return new Response(200, "订单创建成功", order.getId());
     }
 
     /**

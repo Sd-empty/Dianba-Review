@@ -161,9 +161,17 @@ export default {
           };
           
           // 加载团购套餐
-          const packagesResponse = await axios.get(`/api/deal-packages/merchant/${merchantId}`);
-          if (packagesResponse.data.code === 200) {
-            this.dealPackages = packagesResponse.data.data;
+          try {
+            const packagesResponse = await axios.get(`/api/deal-packages/merchant/${merchantId}`);
+            if (packagesResponse.data.code === 200) {
+              this.dealPackages = packagesResponse.data.data || [];
+            } else {
+              console.warn('获取团购套餐失败:', packagesResponse.data.message);
+              this.dealPackages = [];
+            }
+          } catch (packageError) {
+            console.error('加载团购套餐失败:', packageError);
+            this.dealPackages = [];
           }
         }
       } catch (error) {
@@ -212,28 +220,54 @@ export default {
     
     async confirmOrder(orderData) {
       try {
-        // 创建订单
+        // 发送创建订单请求
         const response = await axios.post('/api/orders', {
-          packageId: orderData.packageId,
-          couponId: orderData.couponId,
-          finalAmount: orderData.finalAmount
+          dealPackageId: orderData.packageId,
+          couponId: orderData.couponId
         }, {
           withCredentials: true
         });
-        
+    
         if (response.data.code === 200) {
-          this.createdOrder = response.data.data;
-          this.generatedVoucher = response.data.data.voucher;
-          this.showOrderConfirmation = false;
-          this.showVoucherDisplay = true;
-        } else {
-          throw new Error(response.data.message);
+          // 订单创建成功
+          const orderId = response.data.data;
+          this.createdOrder = {
+            id: orderId,
+            packageTitle: this.selectedPackage.title,
+            merchantName: this.merchant.name,
+            amount: orderData.finalAmount
+          };
+    
+          // 从后端获取券码
+          const fetchVoucher = async (orderId, retry = 0) => {
+            try {
+              const voucherResponse = await axios.get(`/api/vouchers/${orderId}`, {
+                withCredentials: true
+              });
+              if (voucherResponse.data.code === 200) {
+                this.generatedVoucher = voucherResponse.data.data;
+                this.showOrderConfirmation = false;
+                this.showVoucherDisplay = true;
+              } else {
+                throw new Error(voucherResponse.data.msg || '获取券码失败');
+              }
+            } catch (voucherError) {
+              if (voucherError.response && voucherError.response.status === 404 && retry < 3) {
+                // 券码未生成，延迟重试
+                setTimeout(() => fetchVoucher(orderId, retry + 1), 500);
+              } else {
+                console.error('获取券码失败:', voucherError);
+                alert('订单已创建，但获取券码失败: ' + (voucherError.response?.data?.msg || voucherError.message));
+              }
+            }
+          };
+          await fetchVoucher(orderId);
         }
       } catch (error) {
         console.error('下单失败:', error);
-        alert('下单失败: ' + error.message);
+        alert('下单失败: ' + (error.response?.data?.msg || error.message));
       }
-    }
+    },
   }
 }
 </script>

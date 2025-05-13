@@ -54,7 +54,7 @@ export default {
   },
   mounted() {
     this.checkLoginStatus();
-    this.checkNewUserStatus();
+    //this.checkNewUserStatus();
   },
   methods: {
     async checkLoginStatus() {
@@ -83,7 +83,8 @@ export default {
       
       const tryCheckNewUser = async () => {
         try {
-          const response = await axios.get('/api/coupons/check-new-user', {
+          // 使用订单接口来判断是否为新用户
+          const response = await axios.get('/api/orders/check-new-user', {
             withCredentials: true,
             timeout: 5000
           });
@@ -97,19 +98,8 @@ export default {
         } catch (error) {
           console.warn('检查新用户状态失败:', error.response?.data || error.message);
           
-          if (error.response?.status === 500) {
-            if (retryCount < maxRetries) {
-              retryCount++;
-              console.log(`重试检查新用户状态 (${retryCount}/${maxRetries})...`);
-              await new Promise(resolve => setTimeout(resolve, 1000));
-              return tryCheckNewUser();
-            } else {
-              console.warn('新用户检查功能暂时不可用，默认设置为非新用户');
-              this.isNewUser = false; // 在多次重试失败后，默认设置为非新用户
-            }
-          } else {
-            this.isNewUser = false; // 其他错误也默认设置为非新用户
-          }
+          // 如果接口不存在，默认显示新人标识
+          this.isNewUser = true;
         }
       };
       

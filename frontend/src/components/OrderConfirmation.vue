@@ -46,8 +46,8 @@
                 v-model="selectedCouponId"
               >
               <label :for="`coupon-${coupon.id}`" class="coupon-label">
-                <div class="coupon-title">{{ coupon.couponData.title }}</div>
-                <div class="coupon-description">{{ coupon.couponData.description }}</div>
+                <div class="coupon-title">{{ coupon.couponData && coupon.couponData.title }}</div>
+                <div class="coupon-description">{{ coupon.couponData && coupon.couponData.description }}</div>
                 <div class="coupon-discount">
                   优惠: ¥{{ calculateDiscount(coupon).toFixed(2) }}
                 </div>
@@ -132,24 +132,42 @@ export default {
         if (userResponse.data.code === 200) {
           this.user = userResponse.data.data;
         }
-
-        // 获取可用优惠券
-        const couponsResponse = await axios.get('/api/coupons/available', {
-          params: {
-            merchantId: this.merchant.id,
-            amount: this.package.price
-          },
+    
+        // 获取可用优惠券 - 修改为正确的API路径
+        const couponsResponse = await axios.get('/api/coupons/my', {
           withCredentials: true
         });
         
-        if (couponsResponse.data.code === 200) {
-          this.availableCoupons = couponsResponse.data.data;
-          
+        if (couponsResponse.data.code === 200 && couponsResponse.data.data) {
+          // 过滤出未使用且适用于当前商家和金额的优惠券
+          const allCoupons = couponsResponse.data.data;
+          this.availableCoupons = allCoupons.filter(coupon => {
+            // 确保优惠券未使用
+            if (coupon.status !== 'UNUSED') return false;
+    
+            // 检查优惠券是否过期
+            if (coupon.expireTime && new Date(coupon.expireTime) < new Date()) return false;
+    
+            const couponData = coupon.couponData || {};
+    
+            // 检查金额门槛（仅满减券和折扣券有门槛）
+            if ((couponData.type === 'FIXED' || couponData.type === 'DISCOUNT') &&
+                couponData.threshold && this.package.price < couponData.threshold) return false;
+    
+            // 检查适用商家
+            if (couponData.applicableMerchant && couponData.applicableMerchant !== this.merchant.id) return false;
+    
+            // 检查适用品类
+            if (couponData.applicableCategory && couponData.applicableCategory !== this.merchant.category) return false;
+    
+            return true;
+          });
+    
           // 默认选择优惠最大的券
           if (this.availableCoupons.length > 0) {
             let maxDiscount = 0;
             let maxDiscountCouponId = null;
-            
+    
             this.availableCoupons.forEach(coupon => {
               const discount = this.calculateDiscount(coupon);
               if (discount > maxDiscount) {
@@ -157,7 +175,7 @@ export default {
                 maxDiscountCouponId = coupon.id;
               }
             });
-            
+    
             this.selectedCouponId = maxDiscountCouponId;
           }
         }
@@ -166,16 +184,27 @@ export default {
       }
     },
     calculateDiscount(coupon) {
-      const couponData = coupon.couponData;
-      const amount = this.package.price;
-      
-      if (couponData.type === 'CASH') {
-        return Math.min(couponData.amount, amount);
+      const couponData = coupon.couponData || {};
+      const price = this.package.price;
+      if (couponData.type === 'FIXED') {
+        // 满减券
+        if (couponData.threshold && price < couponData.threshold) return 0;
+        return Math.min(couponData.maxDiscount || 0, price);
       } else if (couponData.type === 'DISCOUNT') {
-        const discount = amount * (1 - couponData.discount);
-        return Math.min(discount, couponData.maxDiscount || Infinity);
-      } else if (couponData.type === 'FIXED_PRICE') {
-        return Math.max(0, amount - couponData.fixedPrice);
+        // 折扣券
+        if (couponData.threshold && price < couponData.threshold) return 0;
+        let discount = price * (1 - (couponData.discountRate || 1));
+        if (couponData.maxDiscount) {
+          discount = Math.min(discount, couponData.maxDiscount);
+        }
+        return discount;
+      } else if (couponData.type === 'TARGET') {
+        // 秒杀券逻辑
+        if (price <= 20) {
+          return price - 0.01;
+        } else {
+          return 20;
+        }
       }
       return 0;
     },
