@@ -10,9 +10,14 @@ import java.math.BigDecimal;
 public class FixedPriceStrategy implements CouponStrategy {
     @Override
     public BigDecimal calculate(BigDecimal originalAmount, Coupon coupon) {
-        // 固定价格逻辑：直接设置为指定金额
-        BigDecimal fixedPrice = coupon.getFixedPrice();
-        return fixedPrice.compareTo(originalAmount) < 0 ?
-                fixedPrice : originalAmount;
+        // 秒杀券逻辑：价格≤20元直接降为0.01元，价格>20元减20元
+        BigDecimal threshold = new BigDecimal("20");
+        if (originalAmount.compareTo(threshold) <= 0) {
+            return new BigDecimal("0.01");
+        } else {
+            BigDecimal result = originalAmount.subtract(threshold);
+            // 保证最低为0.01元
+            return result.compareTo(new BigDecimal("0.01")) < 0 ? new BigDecimal("0.01") : result;
+        }
     }
 }

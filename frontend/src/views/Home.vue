@@ -38,7 +38,6 @@
 import PageLayout from '../components/PageLayout.vue';
 import Navbar from '../components/Navbar.vue';
 import axios from 'axios';
-import { isNewUser } from '../mock/merchants';
 
 export default {
   name: 'Home',
@@ -55,38 +54,57 @@ export default {
   },
   mounted() {
     this.checkLoginStatus();
-    this.checkNewUserStatus();
+    //this.checkNewUserStatus();
   },
   methods: {
-    // 修改登录状态检查方法，使用API而不是localStorage
     async checkLoginStatus() {
       try {
-        // 调用后端API检查登录状态
         const response = await axios.get('/api/auth/check', {
-          withCredentials: true // 确保发送cookie
+          withCredentials: true,
+          timeout: 5000
         });
-        
-        console.log('Home页面登录状态检查:', response.data);
         
         if (response.data.code === 200 && response.data.data) {
           this.isLoggedIn = response.data.data.isLoggedIn;
           this.username = response.data.data.username || '用户';
         } else {
           this.isLoggedIn = false;
-          // 如果未登录，重定向到登录页
           this.$router.push('/login');
         }
       } catch (error) {
-        console.error('获取登录状态失败:', error);
+        console.error('获取登录状态失败:', error.response?.data || error.message);
         this.isLoggedIn = false;
         this.$router.push('/login');
       }
     },
-    // 检查是否为新用户（未购买过团购套餐）
-    checkNewUserStatus() {
-      this.isNewUser = isNewUser();
+    async checkNewUserStatus() {
+      let retryCount = 0;
+      const maxRetries = 3;
+      
+      const tryCheckNewUser = async () => {
+        try {
+          // 使用订单接口来判断是否为新用户
+          const response = await axios.get('/api/orders/check-new-user', {
+            withCredentials: true,
+            timeout: 5000
+          });
+          
+          if (response.data.code === 200) {
+            this.isNewUser = response.data.data.isNewUser;
+          } else {
+            console.warn('检查新用户状态返回非成功状态:', response.data.message);
+            this.isNewUser = false; // 默认设置为非新用户
+          }
+        } catch (error) {
+          console.warn('检查新用户状态失败:', error.response?.data || error.message);
+          
+          // 如果接口不存在，默认显示新人标识
+          this.isNewUser = true;
+        }
+      };
+      
+      await tryCheckNewUser();
     },
-    // 修改登出方法，使用API而不是直接清除localStorage
     async logout() {
       try {
         await axios.post('/api/auth/logout', {}, {

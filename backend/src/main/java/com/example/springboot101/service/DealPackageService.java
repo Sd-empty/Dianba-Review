@@ -6,6 +6,8 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * 套餐管理服务实现
  * <p>
@@ -19,6 +21,10 @@ public class DealPackageService {
 
     @Autowired
     private DealPackageRepository dealPackageRepository;
+    // 根据id查询套餐
+    public DealPackage findById(Long id) {
+        return dealPackageRepository.findById(id).orElse(null);
+    }
 
     /**
      * 更新套餐销量
@@ -39,5 +45,14 @@ public class DealPackageService {
         return dealPackageRepository.findById(packageId)
                 .map(DealPackage::getSales)
                 .orElse(0);
+    }
+    
+    /**
+     * 获取商家的所有团购套餐
+     * @param merchantId 商家ID
+     * @return 该商家的所有套餐列表
+     */
+    public List<DealPackage> getDealPackagesByMerchantId(Long merchantId) {
+        return dealPackageRepository.findByMerchantId(merchantId);
     }
 }

@@ -46,8 +46,8 @@
                 v-model="selectedCouponId"
               >
               <label :for="`coupon-${coupon.id}`" class="coupon-label">
-                <div class="coupon-title">{{ coupon.couponData.title }}</div>
-                <div class="coupon-description">{{ coupon.couponData.description }}</div>
+                <div class="coupon-title">{{ coupon.couponData && coupon.couponData.title }}</div>
+                <div class="coupon-description">{{ coupon.couponData && coupon.couponData.description }}</div>
                 <div class="coupon-discount">
                   优惠: ¥{{ calculateDiscount(coupon).toFixed(2) }}
                 </div>
@@ -85,7 +85,7 @@
 </template>
 
 <script>
-import { getCurrentUser, getAvailableCouponsForOrder, calculateCouponDiscount } from '../mock/merchants';
+import axios from 'axios';
 
 export default {
   name: 'OrderConfirmation',
@@ -123,45 +123,103 @@ export default {
     this.loadUserAndCoupons();
   },
   methods: {
-    loadUserAndCoupons() {
-      // 获取当前用户
-      this.user = getCurrentUser();
-      
-      // 构建模拟订单对象，用于获取可用优惠券
-      const mockOrder = {
-        merchantId: this.merchant.id,
-        totalAmount: this.package.price
-      };
-      
-      // 获取可用优惠券
-      this.availableCoupons = getAvailableCouponsForOrder(mockOrder);
-      
-      // 默认选择优惠最大的券
-      if (this.availableCoupons.length > 0) {
-        let maxDiscount = 0;
-        let maxDiscountCouponId = null;
-        
-        this.availableCoupons.forEach(coupon => {
-          const discount = this.calculateDiscount(coupon);
-          if (discount > maxDiscount) {
-            maxDiscount = discount;
-            maxDiscountCouponId = coupon.id;
-          }
+    async loadUserAndCoupons() {
+      try {
+        // 获取用户信息
+        const userResponse = await axios.get('/api/auth/check', {
+          withCredentials: true
+        });
+        if (userResponse.data.code === 200) {
+          this.user = userResponse.data.data;
+        }
+    
+        // 获取可用优惠券 - 修改为正确的API路径
+        const couponsResponse = await axios.get('/api/coupons/my', {
+          withCredentials: true
         });
         
-        this.selectedCouponId = maxDiscountCouponId;
+        if (couponsResponse.data.code === 200 && couponsResponse.data.data) {
+          // 过滤出未使用且适用于当前商家和金额的优惠券
+          const allCoupons = couponsResponse.data.data;
+          this.availableCoupons = allCoupons.filter(coupon => {
+            // 确保优惠券未使用
+            if (coupon.status !== 'UNUSED') return false;
+    
+            // 检查优惠券是否过期
+            if (coupon.expireTime && new Date(coupon.expireTime) < new Date()) return false;
+    
+            const couponData = coupon.couponData || {};
+    
+            // 检查金额门槛（仅满减券和折扣券有门槛）
+            if ((couponData.type === 'FIXED' || couponData.type === 'DISCOUNT') &&
+                couponData.threshold && this.package.price < couponData.threshold) return false;
+    
+            // 检查适用商家
+            if (couponData.applicableMerchant && couponData.applicableMerchant !== this.merchant.id) return false;
+    
+            // 检查适用品类
+            if (couponData.applicableCategory && couponData.applicableCategory !== this.merchant.category) return false;
+    
+            return true;
+          });
+    
+          // 默认选择优惠最大的券
+          if (this.availableCoupons.length > 0) {
+            let maxDiscount = 0;
+            let maxDiscountCouponId = null;
+    
+            this.availableCoupons.forEach(coupon => {
+              const discount = this.calculateDiscount(coupon);
+              if (discount > maxDiscount) {
+                maxDiscount = discount;
+                maxDiscountCouponId = coupon.id;
+              }
+            });
+    
+            this.selectedCouponId = maxDiscountCouponId;
+          }
+        }
+      } catch (error) {
+        console.error('加载用户和优惠券信息失败:', error);
       }
     },
     calculateDiscount(coupon) {
-      return calculateCouponDiscount(coupon, this.package.price);
+      const couponData = coupon.couponData || {};
+      const price = this.package.price;
+      if (couponData.type === 'FIXED') {
+        // 满减券
+        if (couponData.threshold && price < couponData.threshold) return 0;
+        return Math.min(couponData.maxDiscount || 0, price);
+      } else if (couponData.type === 'DISCOUNT') {
+        // 折扣券
+        if (couponData.threshold && price < couponData.threshold) return 0;
+        let discount = price * (1 - (couponData.discountRate || 1));
+        if (couponData.maxDiscount) {
+          discount = Math.min(discount, couponData.maxDiscount);
+        }
+        return discount;
+      } else if (couponData.type === 'TARGET') {
+        // 秒杀券逻辑
+        if (price <= 20) {
+          return price - 0.01;
+        } else {
+          return 20;
+        }
+      }
+      return 0;
     },
-    confirmOrder() {
-      this.$emit('confirm', {
-        packageId: this.package.id,
-        couponId: this.selectedCouponId,
-        totalAmount: this.package.price,
-        finalAmount: this.finalPrice
-      });
+    async confirmOrder() {
+      try {
+        // 发出确认事件
+        this.$emit('confirm', {
+          packageId: this.package.id,
+          couponId: this.selectedCouponId,
+          totalAmount: this.package.price,
+          finalAmount: this.finalPrice
+        });
+      } catch (error) {
+        console.error('订单确认失败:', error);
+      }
     }
   }
 }

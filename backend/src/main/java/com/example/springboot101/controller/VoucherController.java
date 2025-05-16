@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
  * @author YourName
  */
 @RestController
-@RequestMapping("/vouchers")
+@RequestMapping("/api/vouchers")
 public class VoucherController {
 
     @Autowired
@@ -40,6 +40,6 @@ public class VoucherController {
             @AuthenticationPrincipal User user,
             @PathVariable Long orderId) {
         Voucher voucher = voucherService.getVoucherByOrder(user.getId(), orderId);
-        return new Response(200, "查询成功", voucher.toString());
+        return new Response(200, "查询成功", voucher);
     }
 }

@@ -64,15 +64,16 @@ const routes = [
   {
     path: '/my-coupons',
     name: 'MyCoupons',
-    component: MyCoupons,
-    meta: { requiresAuth: true }
+    component: () => import('../views/MyCoupons.vue'),
+    meta: {
+      keepAlive: true  // 添加这个属性来标记需要缓存的组件
+    }
   }, 
   {
     path: '/coupons',
     name: 'Coupons',
-    component: Coupons,
-    meta: { requiresAuth: true }
-  },
+    component: () => import('../views/Coupons.vue')
+},
   {
     path: '/my-orders',
     name: 'MyOrders',

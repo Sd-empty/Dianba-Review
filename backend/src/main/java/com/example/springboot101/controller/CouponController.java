@@ -2,12 +2,15 @@ package com.example.springboot101.controller;
 
 import com.example.springboot101.entity.User;
 import com.example.springboot101.entity.CouponType;
+import com.example.springboot101.entity.Coupon;
 import com.example.springboot101.service.CouponService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
 /**
  * 优惠券管理控制器
  * <p>
@@ -17,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
  * @author YourName
  */
 @RestController
-@RequestMapping("/coupons")
+@RequestMapping("/api/coupons")
 public class CouponController {
 
     @Autowired
@@ -56,6 +59,39 @@ public class CouponController {
     @PreAuthorize("isAuthenticated()")
     public Response getMyCoupons(
             @AuthenticationPrincipal User user) {
-        return new Response(200, "查询成功", couponService.getUserCoupons(user.getId()).toString());
+        if (user == null) {
+            return new Response(401, "用户未登录");
+        }
+        return new Response(200, "查询成功", couponService.getUserCoupons(user.getId()));
+    }
+
+    /**
+     * 获取可用的新人优惠券列表
+     * <p>
+     * 返回系统中所有可供新用户领取的优惠券模板
+     * </p>
+     *
+     * @return 包含优惠券模板列表的响应对象
+     */
+    @GetMapping("/available")
+    @PreAuthorize("isAuthenticated()")
+    public Response getAvailableCoupons(@AuthenticationPrincipal User user) {
+        if (user == null) {
+            return new Response(401, "用户未登录");
+        }
+        List<Map<String, Object>> availableCoupons = couponService.getAvailableNewUserCoupons(user.getId());
+        return new Response(200, "查询成功", availableCoupons);
+    }
+
+    /**
+     * 新增：按券ID领取新人券
+     */
+    @PostMapping("/claimById")
+    @PreAuthorize("isAuthenticated()")
+    public Response claimCouponById(
+            @AuthenticationPrincipal User user,
+            @RequestParam Long couponId) {
+        couponService.claimNewUserCouponById(user, couponId);
+        return new Response(200, "领取成功");
     }
 }

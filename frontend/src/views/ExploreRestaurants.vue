@@ -86,7 +86,17 @@
 
       <!-- 商家列表 -->
       <div class="merchants-grid">
+        <div v-if="isLoading" class="loading-state">
+          加载中...
+        </div>
+        <div v-else-if="error" class="error-state">
+          {{ error }}
+        </div>
+        <div v-else-if="filteredMerchants.length === 0" class="empty-state">
+          暂无商家数据
+        </div>
         <div 
+          v-else
           v-for="merchant in filteredMerchants" 
           :key="merchant.id"
           class="merchant-card"
@@ -94,9 +104,10 @@
         >
           <div class="merchant-image">
             <img 
-              :src="merchant.coverImageUrl" 
+              :src="merchant.coverImageUrl || 'https://via.placeholder.com/300x200?text=商家图片'" 
               :alt="merchant.name"
               @error="handleImageError"
+              @load="handleImageLoad"
             >
           </div>
           <div class="merchant-info">
@@ -111,7 +122,7 @@
 </template>
 
 <script>
-import { merchants, searchMerchants, filterMerchants, sortMerchants } from '../mock/merchants';
+import axios from 'axios';
 
 export default {
   data() {
@@ -124,8 +135,10 @@ export default {
         averageCost: { min: null, max: null, isOpen: false }
       },
       sortBy: 'default',
-      merchants: [], // 从mock数据获取
-      filteredMerchants: [] // 筛选后的商家列表
+      merchants: [],
+      filteredMerchants: [],
+      isLoading: false,
+      error: null
     }
   },
   mounted() {
@@ -133,10 +146,84 @@ export default {
     this.loadSearchHistory();
   },
   methods: {
-    loadInitialData() {
-      this.merchants = merchants;
-      this.filteredMerchants = merchants;
-      this.applyFiltersAndSort();
+    async loadInitialData() {
+      this.isLoading = true;
+      this.error = null;
+      try {
+        const response = await axios.get('/api/merchants/filter', {
+          withCredentials: true
+        });
+        
+        if (response.data.code === 200) {
+          const merchants = response.data.data;
+          const validMerchants = merchants.map(merchant => ({
+            ...merchant,
+            coverImageUrl: merchant.coverImageUrl ? `http://localhost:8080${merchant.coverImageUrl}` : 'https://via.placeholder.com/300x200?text=暂无图片',
+            images: merchant.images ? merchant.images.split(',').map(img => `http://localhost:8080${img}`) : [],
+            averageCost: merchant.averageCost || 0,
+            rating: merchant.rating || 0,
+            businessHours: merchant.businessHours || '暂无营业时间信息',
+            phone: merchant.phone || '暂无联系电话',
+            description: merchant.description || '暂无商家描述',
+            minPrice: merchant.minPrice || 0,
+            maxPrice: merchant.maxPrice || 0
+            // 删除重复的 images 赋值
+          }));
+
+          if (validMerchants.length === 0) {
+            this.error = '暂无商家数据';
+          } else {
+            this.merchants = validMerchants;
+            this.filteredMerchants = validMerchants;
+          }
+        } else {
+          this.error = response.data.message || '获取商家列表失败';
+        }
+      } catch (error) {
+        console.error('获取商家列表失败:', error.response?.data || error.message);
+        this.error = '获取商家列表失败，请稍后重试';
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    async applyFiltersAndSort() {
+      try {
+        // 构建查询参数
+        const params = {};
+        
+        if (this.searchKeyword) {
+          params.keyword = this.searchKeyword;
+          params.userId = this.$store.state.userId; // 需要从store中获取userId
+        }
+        
+        if (this.filters.rating.min || this.filters.rating.max) {
+          params.minRating = this.filters.rating.min;
+          params.maxRating = this.filters.rating.max;
+        }
+        
+        if (this.filters.price.min || this.filters.price.max) {
+          params.minPrice = this.filters.price.min;
+          params.maxPrice = this.filters.price.max;
+        }
+        
+        if (this.filters.averageCost.min || this.filters.averageCost.max) {
+          params.minAverageCost = this.filters.averageCost.min;
+          params.maxAverageCost = this.filters.averageCost.max;
+        }
+        
+        params.sortBy = this.sortBy;
+        
+        // 发送请求
+        const response = await axios.get('/api/merchants/search', { params });
+        if (response.data.code === 200) {
+          this.filteredMerchants = response.data.data;
+        } else {
+          console.error('筛选商家失败:', response.data.message);
+        }
+      } catch (error) {
+        console.error('筛选商家失败:', error);
+      }
     },
     handleSearch() {
       if (this.searchKeyword.trim()) {
@@ -286,6 +373,12 @@ export default {
     resetSearch() {
       this.searchKeyword = '';
       this.loadInitialData();
+    },
+    handleImageError(e) {
+      // 图片加载失败时使用占位图
+      if (!e.target.src.includes('placeholder')) {
+        e.target.src = 'https://via.placeholder.com/300x200?text=商家图片';
+      }
     },
   },
   watch: {

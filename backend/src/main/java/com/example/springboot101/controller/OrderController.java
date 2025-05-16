@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 /**
  * 订单管理控制器
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
  * @author YourName
  */
 @RestController
-@RequestMapping("/orders")
+@RequestMapping("/api/orders")
 public class OrderController {
 
     @Autowired
@@ -44,7 +45,7 @@ public class OrderController {
                 request.getDealPackageId(),
                 request.getCouponId()
         );
-        return new Response(200, "订单创建成功", order.getId().toString());
+        return new Response(200, "订单创建成功", order.getId());
     }
 
     /**
@@ -65,6 +66,17 @@ public class OrderController {
             @PathVariable Long id) {
         Order order = orderService.getOrder(user.getId(), id);
         return new Response(200, "查询成功", order.toString());
+    }
+
+    /**
+     * 获取当前用户所有订单及详细信息
+     */
+    @GetMapping("/my")
+    @PreAuthorize("isAuthenticated()")
+    public Response getMyOrders(@AuthenticationPrincipal User user) {
+        // 这里建议返回 List<OrderDetailVO>，包含订单、套餐、商家、券码等信息
+        List<OrderDetailVO> orders = orderService.getMyOrders(user.getId());
+        return new Response(200, "查询成功", orders);
     }
 
     /**
