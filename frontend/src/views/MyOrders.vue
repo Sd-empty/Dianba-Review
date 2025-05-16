@@ -145,6 +145,7 @@ export default {
   padding-top: 200px;   /* 增加顶部内边距 */
 }
 
+/* 修改页面标题样式 */
 .page-title {
   padding-top: 60px;  /* 增加标题的顶部内边距 */
   margin-top: 0;

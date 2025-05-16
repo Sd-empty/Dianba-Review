@@ -3,6 +3,7 @@ package com.example.springboot101.service.impl;
 import com.example.springboot101.entity.Merchant;
 import com.example.springboot101.repository.MerchantRepository;
 import com.example.springboot101.service.MerchantService;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.List;
