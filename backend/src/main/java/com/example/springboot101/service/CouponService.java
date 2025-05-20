@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -205,6 +206,37 @@ public class CouponService {
         } else if (template.getExpireTime() != null) {
             userCoupon.setExpireTime(template.getExpireTime());
         }
+        userCouponRepository.save(userCoupon);
+    }
+
+
+    // CouponService.java 新增方法
+    /**
+     * 发放奖励券（由邀请任务触发）
+     * @param userId 用户ID
+     * @param type 优惠券类型
+     * @param amount 固定金额（针对TARGET类型）
+     */
+    @Transactional
+    public void issueRewardCoupon(Long userId, CouponType type, BigDecimal amount) {
+        // 根据类型创建临时优惠券模板（或从数据库读取预设模板）
+        Coupon template = new Coupon();
+        template.setTitle("邀请任务奖励券");
+        template.setType(type);
+        template.setFixedPrice(amount); // 针对TARGET类型
+        template.setValidHours(168); // 7天有效
+        template.setTotalQuota(1); // 总量限制为1
+        template.setUserLimit(1); // 每人限领1张
+        template.setIsForNewUser(false); // 非新人券
+        couponRepository.save(template);
+
+        // 创建用户券关系
+        UserCoupon userCoupon = new UserCoupon();
+        userCoupon.setUserId(userId);
+        userCoupon.setCouponId(template.getId());
+        userCoupon.setClaimTime(LocalDateTime.now());
+        userCoupon.setStatus(CouponStatus.UNUSED);
+        userCoupon.setExpireTime(LocalDateTime.now().plusHours(168));
         userCouponRepository.save(userCoupon);
     }
 }
