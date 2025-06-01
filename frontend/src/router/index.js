@@ -11,7 +11,7 @@ import MyCoupons from '../views/MyCoupons.vue'
 import axios from 'axios'
 import Coupons from '../views/Coupons.vue'
 import MyOrders from '../views/MyOrders.vue'
-
+import MyInvitations from '../views/MyInvitations.vue';
 const routes = [
   {
     path: '/',
@@ -78,6 +78,12 @@ const routes = [
     path: '/my-orders',
     name: 'MyOrders',
     component: MyOrders,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/my-invitations', 
+    name: 'MyInvitations',
+    component: MyInvitations,
     meta: { requiresAuth: true }
   },
 ]

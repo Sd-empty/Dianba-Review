@@ -20,11 +20,26 @@ public class InvitationRecord {
     @Column(name = "order_id", nullable = false)
     private Long orderId; // 关联订单ID
 
+    @Column(name = "order_amount") 
+    private Double orderAmount; // 订单金额
+
+    @Column(name = "order_timestamp") 
+    private LocalDateTime orderTimestamp; // 订单时间戳
+
     @Column(name = "is_valid", nullable = false)
     private boolean isValid = false; // 是否有效
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    // Getters and Setters
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
 
     public Long getInviterId() {
         return inviterId;
@@ -32,14 +47,6 @@ public class InvitationRecord {
 
     public void setInviterId(Long inviterId) {
         this.inviterId = inviterId;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
     }
 
     public Long getInviteeId() {
@@ -56,6 +63,22 @@ public class InvitationRecord {
 
     public void setOrderId(Long orderId) {
         this.orderId = orderId;
+    }
+
+    public Double getOrderAmount() {
+        return orderAmount;
+    }
+
+    public void setOrderAmount(Double orderAmount) {
+        this.orderAmount = orderAmount;
+    }
+
+    public LocalDateTime getOrderTimestamp() {
+        return orderTimestamp;
+    }
+
+    public void setOrderTimestamp(LocalDateTime orderTimestamp) {
+        this.orderTimestamp = orderTimestamp;
     }
 
     public boolean isValid() {
