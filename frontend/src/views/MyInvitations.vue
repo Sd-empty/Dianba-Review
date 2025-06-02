@@ -1,249 +1,207 @@
 <template>
   <div class="my-invitations-container">
-    <h1 class="page-title">我的邀请</h1>
+    <!-- 添加返回按钮 -->
+    <div class="action-buttons">
+      <button @click="goBack" class="action-button secondary">返回首页</button>
+    </div>
+    
+    <h2>我的邀请</h2>
 
-    <div class="invitation-section">
-      <h2>我的邀请码</h2>
-      <div v-if="invitationCode" class="invitation-code-display">
-        <p>您的专属邀请码：<strong>{{ invitationCode }}</strong></p>
-        <button @click="copyCode">复制邀请码</button>
-      </div>
-      <p v-else-if="loadingCode">正在加载邀请码...</p>
-      <p v-else>无法加载邀请码。</p>
+    <div class="invitation-code-section">
+      <h3>我的邀请码</h3>
+      <p v-if="myInvitationCode" class="invitation-code">{{ myInvitationCode }}</p>
+      <p v-else>加载中...</p>
+      <button @click="copyInvitationCode" :disabled="!myInvitationCode">复制邀请码</button>
     </div>
 
-    <div class="invitation-section">
-      <h2>邀请记录</h2>
-      <div v-if="loadingRecords">
-        <p>正在加载邀请记录...</p>
+    <div class="invitation-records-section">
+      <h3>邀请记录</h3>
+      <div v-if="invitationRecords.length > 0" class="records-list">
+        <div v-for="record in invitationRecords" :key="record.id" class="record-card">
+          <div class="record-header">
+            <h4>邀请记录 #{{ record.id }}</h4>
+            <span class="status" :class="{ 'valid': record.isValid, 'invalid': !record.isValid }">
+              {{ record.isValid ? '有效' : '无效' }}
+            </span>
+          </div>
+          <div class="record-details">
+            <div class="detail-item">
+              <span class="label">被邀请用户：</span>
+              <span class="value">{{ record.inviteeUsername || '未知用户' }} (ID: {{ record.inviteeId }})</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">订单ID：</span>
+              <span class="value">{{ record.orderId }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">订单金额：</span>
+              <span class="value">¥{{ record.orderAmount ? record.orderAmount.toFixed(2) : '0.00' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">下单时间：</span>
+              <span class="value">{{ formatDate(record.orderTimestamp) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">邀请时间：</span>
+              <span class="value">{{ formatDate(record.createdAt) }}</span>
+            </div>
+          </div>
+        </div>
       </div>
-      <div v-else-if="invitationRecords.length > 0">
-        <table>
-          <thead>
-            <tr>
-              <th>被邀请用户</th>
-              <th>订单时间</th>
-              <th>订单金额</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="record in invitationRecords" :key="record.inviteeId + '-' + record.orderTimestamp"> <!-- 更可靠的key -->
-              <td>{{ record.inviteeUsername }}</td>
-              <td>{{ formatDate(record.orderTimestamp) }}</td>
-              <td>¥{{ record.orderAmount ? record.orderAmount.toFixed(2) : '0.00' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p v-else>您还没有成功的邀请记录。</p>
+      <p v-else class="empty-message">您还没有邀请任何用户。</p>
     </div>
 
-    <div class="invitation-section">
-      <h2>奖励券明细</h2>
-       <div v-if="loadingRewards">
-        <p>正在加载奖励券...</p>
-      </div>
-      <div v-else-if="rewardCoupons.length > 0">
-        <ul>
-          <li v-for="coupon in rewardCoupons" :key="coupon.id">
-            <p><strong>{{ coupon.name }}</strong></p>
-            <p v-if="coupon.description">{{ coupon.description }}</p>
-            <p>金额：¥{{ coupon.discountAmount ? coupon.discountAmount.toFixed(2) : (coupon.value ? coupon.value.toFixed(2) : 'N/A') }}</p> <!-- 尝试兼容不同金额字段 -->
-            <p>类型：{{ coupon.type }}</p>
-            <p>发放时间：{{ formatDate(coupon.issuedAt || coupon.issueDate) }}</p> <!-- 兼容不同日期字段 -->
-            <p>有效期至：{{ formatDate(coupon.expiresAt || coupon.expiryDate) }}</p> <!-- 兼容不同日期字段 -->
-          </li>
-        </ul>
-      </div>
-      <p v-else>您还没有获得奖励券。</p>
+    <div class="reward-coupons-section">
+      <h3>我的奖励</h3>
+      <ul v-if="rewardCoupons.length > 0">
+        <li v-for="coupon in rewardCoupons" :key="coupon.id" class="coupon-card">
+          <h4>{{ coupon.title }}</h4>
+          <p>{{ coupon.description }}</p>
+          <p v-if="coupon.discountRate">折扣: {{ coupon.discountRate * 100 }}%</p>
+          <p v-if="coupon.fixedAmount">金额: {{ coupon.fixedAmount }}元</p>
+          <p>有效期至: {{ formatDate(coupon.expiryTime) }}</p>
+        </li>
+      </ul>
+      <p v-else>您还没有获得任何邀请奖励。</p>
     </div>
   </div>
 </template>
 
 <script>
-import axios from 'axios';
 
+import axios from 'axios';
 export default {
   name: 'MyInvitations',
   data() {
     return {
-      invitationCode: '',
+      myInvitationCode: '',
       invitationRecords: [],
       rewardCoupons: [],
-      userId: null,
-      loadingCode: false,
-      loadingRecords: false,
-      loadingRewards: false,
     };
   },
-  async created() {
-    // 不再需要从localStorage获取userId来调用fetchInvitationCode
-    // const userInfo = JSON.parse(localStorage.getItem('userInfo'));
-    // if (userInfo && userInfo.id) {
-    //   this.userId = userInfo.id;
-    // } else {
-    //   console.error('无法获取用户ID，请确保用户已登录且用户信息已存储。');
-    //   // this.$message.error('无法获取用户信息，请重新登录。');
-    //   // this.$router.push('/login');
-    //   return;
-    // }
-
-    // 直接调用，依赖HTTP头中的认证信息
-    this.fetchInvitationCode();
-    this.fetchInvitationRecords();
-    this.fetchRewardCoupons();
-  },
   methods: {
-    async fetchInvitationCode() {
-      this.loadingCode = true;
+    async fetchMyInvitationCode() {
       try {
-        // 调用新的后端接口，不再需要userId
-        const response = await axios.get('/api/invitations/my-code', {
-          // headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } // 确保token在main.js中已全局配置
-          withCredentials: true // 如果是cookie认证
-        });
-        this.invitationCode = response.data.code;
+        const response = await axios.get('/api/invitations/my-code'); 
+        this.myInvitationCode = response.data.code; // 改为 code
       } catch (error) {
-        console.error('获取邀请码失败:', error.response ? error.response.data : error.message);
-        // this.$message.error('获取邀请码失败，请稍后再试');
-      } finally {
-        this.loadingCode = false;
+        console.error('获取邀请码失败:', error.response?.data || error.message);
+        this.$message.error('获取邀请码失败，请稍后再试');
       }
     },
-    // fetchInvitationRecords 和 fetchRewardCoupons 方法保持不变，它们本来就应该依赖认证头
     async fetchInvitationRecords() {
-      this.loadingRecords = true;
       try {
         const response = await axios.get('/api/invitations/my-records', {
           withCredentials: true
         });
-        this.invitationRecords = response.data;
+        
+        if (response.data.code === 200) {
+          this.invitationRecords = response.data.data || [];
+        } else {
+          console.error('获取邀请记录失败:', response.data.message);
+          this.$message.error(response.data.message || '获取邀请记录失败');
+        }
       } catch (error) {
-        console.error('获取邀请记录失败:', error.response ? error.response.data : error.message);
-        // this.$message.error('获取邀请记录失败，请稍后再试');
-      } finally {
-        this.loadingRecords = false;
+        console.error('获取邀请记录失败:', error);
+        this.$message.error('获取邀请记录失败，请稍后再试');
       }
     },
     async fetchRewardCoupons() {
-      this.loadingRewards = true;
       try {
-        const response = await axios.get('/api/invitations/my-rewards', {
-          withCredentials: true
-        });
+        // If using direct axios:
+        const response = await axios.get('/api/invitations/my-rewards');
+        // If using the created api.js (Option 1):
+        // const response = await api.get('/api/invitations/my-rewards');
         this.rewardCoupons = response.data;
       } catch (error) {
-        console.error('获取奖励券失败:', error.response ? error.response.data : error.message);
-        // this.$message.error('获取奖励券失败，请稍后再试');
-      } finally {
-        this.loadingRewards = false;
+        console.error('获取奖励券失败:', error);
+        this.$message.error('获取奖励券失败，请稍后再试');
       }
-    },
-    copyCode() {
-      if (!this.invitationCode) return;
-      navigator.clipboard.writeText(this.invitationCode).then(() => {
-        alert('邀请码已复制到剪贴板！');
-        // this.$message.success('邀请码已复制!');
-      }).catch(err => {
-        console.error('复制邀请码失败:', err);
-        alert('复制失败，请手动复制。');
-        // this.$message.error('复制失败，请手动复制。');
-      });
     },
     formatDate(timestamp) {
-      if (!timestamp) return 'N/A';
-      try {
-        return new Date(timestamp).toLocaleDateString('zh-CN', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit'
+      if (!timestamp) return '';
+      const date = new Date(timestamp);
+      return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+    },
+    copyInvitationCode() {
+      if (this.myInvitationCode) {
+        navigator.clipboard.writeText(this.myInvitationCode).then(() => {
+          this.$message.success('邀请码已复制到剪贴板');
+        }).catch(err => {
+          console.error('复制邀请码失败:', err);
+          this.$message.error('复制失败，请手动复制');
         });
-      } catch (e) {
-        return '日期无效';
       }
+    },
+    goBack() {
+      this.$router.push('/');
     }
-  }
+  },
+  created() {
+    this.fetchMyInvitationCode();
+    this.fetchInvitationRecords();
+    this.fetchRewardCoupons();
+  },
 };
 </script>
 
 <style scoped>
 .my-invitations-container {
   padding: 20px;
-  max-width: 800px;
-  margin: 0 auto;
   font-family: Arial, sans-serif;
 }
 
-.page-title {
+.invitation-code-section,
+.invitation-records-section,
+.reward-coupons-section {
+  margin-bottom: 30px;
+  padding: 15px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background-color: #f9f9f9;
+}
+
+h2 {
   text-align: center;
   color: #333;
-  margin-bottom: 30px;
-}
-
-.invitation-section {
-  background-color: #f9f9f9;
-  padding: 20px;
-  border-radius: 8px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-.invitation-section h2 {
+h3 {
   color: #555;
-  margin-top: 0;
-  margin-bottom: 15px;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 5px;
 }
 
-.invitation-code-display {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.invitation-code-display p {
-  margin: 0;
-  font-size: 1.1em;
-}
-
-.invitation-code-display strong {
+.invitation-code {
+  font-size: 1.5em;
+  font-weight: bold;
   color: #007bff;
-  font-size: 1.2em;
+  padding: 10px;
+  background-color: #e9ecef;
+  border-radius: 4px;
+  display: inline-block;
+  margin-right: 10px;
 }
 
-.invitation-code-display button {
+button {
   padding: 8px 15px;
   background-color: #007bff;
   color: white;
   border: none;
-  border-radius: 5px;
+  border-radius: 4px;
   cursor: pointer;
   transition: background-color 0.3s ease;
 }
 
-.invitation-code-display button:hover {
+button:hover {
   background-color: #0056b3;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 10px;
-}
-
-thead {
-  background-color: #e9ecef;
-}
-
-th, td {
-  padding: 12px;
-  text-align: left;
-  border-bottom: 1px solid #ddd;
-}
-
-tr:hover {
-  background-color: #f1f1f1;
+button:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
 }
 
 ul {
@@ -252,14 +210,142 @@ ul {
 }
 
 li {
+  padding: 8px 0;
+  border-bottom: 1px dashed #eee;
+}
+
+li:last-child {
+  border-bottom: none;
+}
+
+.coupon-card {
   background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
   padding: 15px;
-  border: 1px solid #eee;
-  border-radius: 5px;
   margin-bottom: 10px;
 }
 
-li p {
+.coupon-card h4 {
+  margin-top: 0;
+  color: #28a745;
+}
+
+p {
   margin: 5px 0;
+  color: #666;
+}
+
+.records-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.record-card {
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 15px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.record-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.record-header h4 {
+  margin: 0;
+  color: #333;
+  font-size: 16px;
+}
+
+.status {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.status.valid {
+  background-color: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.status.invalid {
+  background-color: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+.record-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-item .label {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 2px;
+}
+
+.detail-item .value {
+  font-size: 14px;
+  color: #333;
+  font-weight: 500;
+}
+
+.empty-message {
+  text-align: center;
+  color: #999;
+  font-style: italic;
+  padding: 20px;
+}
+
+@media (max-width: 768px) {
+  .record-details {
+    grid-template-columns: 1fr;
+  }
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+  padding: 10px 0;
+}
+
+.action-button {
+  padding: 10px 20px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s;
+}
+
+.action-button.secondary {
+  background: #fff;
+  color: #666;
+  border: 1px solid #ddd;
+}
+
+.action-button.secondary:hover {
+  background: #f5f5f5;
+  color: #333;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transform: translateY(-2px);
 }
 </style>

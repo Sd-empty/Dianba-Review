@@ -195,60 +195,79 @@ export default {
       this.selectedCouponId = couponId;
     },
     async submitOrder() {
-      if (!this.selectedPackage) {
-        alert('请选择套餐');
+      console.log('开始提交订单');
+      console.log('当前邀请码值:', this.invitationCode);
+      console.log('邀请码是否为空:', !this.invitationCode || this.invitationCode.trim() === '');
+      
+      if (!this.orderData || !this.orderData.id) {
+        alert('订单信息加载不完整，请稍后再试。');
         return;
       }
-
-      const orderPayload = {
-        dealPackageId: this.selectedPackage.id,
-        couponId: this.selectedCoupon ? this.selectedCoupon.id : null,
-        // finalAmount: this.finalAmount, // 后端应该根据套餐和优惠券重新计算，或者前端确保这个值是准确的
-      };
-
+  
+      this.isSubmitting = true;
+  
       try {
+        console.log('准备创建订单');
         // 第一步：创建订单
-        const orderResponse = await apiClient.post('/api/orders', orderPayload);
-        
+        const orderPayload = {
+          dealPackageId: this.orderData.id,
+          couponId: this.selectedCouponId
+        };
+  
+        const orderResponse = await axios.post('/api/orders', orderPayload, {
+          withCredentials: true
+        });
+  
+        console.log('订单创建响应:', orderResponse.data);
+  
         if (orderResponse.data && orderResponse.data.code === 200) {
-          const orderId = orderResponse.data.data; // 假设后端返回的订单ID在 response.data.data 中
-          alert('订单创建成功！订单ID: ' + orderId);
-
-          // 在这里添加调试信息
-          console.log('即将检查邀请码，当前邀请码为:', this.invitationCode);
-          console.log('邀请码 trim 后:', this.invitationCode ? this.invitationCode.trim() : 'null或undefined');
-          console.log('条件1 (this.invitationCode):', !!this.invitationCode);
-          console.log('条件2 (this.invitationCode.trim() !== \'\'):', this.invitationCode ? (this.invitationCode.trim() !== '') : false);
-
-          // 第二步：如果填写了邀请码，则提交邀请码
+          const orderId = orderResponse.data.data;
+          console.log('订单创建成功，订单ID:', orderId);
+          
+          // 第二步：如果有邀请码，处理邀请记录
           if (this.invitationCode && this.invitationCode.trim() !== '') {
-            console.log('条件满足，准备提交邀请码'); // 确认是否进入了 if 语句块
+            console.log('准备创建邀请记录，邀请码:', this.invitationCode.trim());
+            console.log('订单ID:', orderId);
+            console.log('订单金额:', this.finalPrice);
+            
             const invitationPayload = {
               code: this.invitationCode.trim(),
               orderId: orderId,
-              orderAmount: this.finalAmount, // 确保 finalAmount 是正确的订单金额
-              orderTimestamp: Date.now() // 发送当前时间戳
+              orderAmount: this.finalPrice,
+              orderTimestamp: Date.now()
             };
+            
+            console.log('邀请请求payload:', invitationPayload);
+            
             try {
-              const invitationResponse = await apiClient.post('/api/invitations', invitationPayload);
-              if (invitationResponse.data && invitationResponse.data.code === 200) {
-                alert('邀请码提交成功！');
-              } else {
-                alert('邀请码提交失败: ' + (invitationResponse.data.message || '未知错误'));
-              }
+              const invitationResponse = await axios.post('/api/invitations', invitationPayload, {
+                withCredentials: true
+              });
+              console.log('邀请记录创建成功，响应:', invitationResponse.data);
             } catch (invitationError) {
-              console.error('提交邀请码失败:', invitationError);
-              alert('提交邀请码失败，请稍后再试。');
+              console.error('邀请记录创建失败:', invitationError);
+              console.error('错误详情:', invitationError.response?.data);
             }
+          } else {
+            console.log('没有邀请码，跳过邀请记录创建');
+            console.log('invitationCode值:', this.invitationCode);
           }
-          // 订单创建成功（无论邀请码是否提交）后，可以进行页面跳转等操作
-          this.$router.push({ name: 'PaymentSuccess', params: { orderId: orderId } }); // 假设有支付成功页面
+          
+          alert('订单提交成功！订单ID: ' + orderId);
+          this.$router.push({ name: 'PaymentSuccess', params: { orderId: orderId } });
         } else {
-          alert('订单创建失败: ' + (orderResponse.data.message || '未知错误'));
+          console.log('订单创建失败:', orderResponse.data);
+          alert('订单提交失败: ' + (orderResponse.data.message || '未知错误'));
         }
       } catch (error) {
-        console.error('订单创建失败:', error);
-        alert('订单创建失败，请稍后再试。');
+        console.error('订单提交失败:', error);
+        let errorMessage = '订单提交失败，请稍后再试。';
+        if (error.response && error.response.data && error.response.data.message) {
+          errorMessage = error.response.data.message;
+        }
+        alert(errorMessage);
+      } finally {
+        this.isSubmitting = false;
       }
     },
     goBack() {

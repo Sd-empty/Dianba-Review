@@ -6,6 +6,8 @@ import com.example.springboot101.entity.User;
 import com.example.springboot101.repository.InvitationRecordRepository; // 可以移除，因为controller不直接用
 import com.example.springboot101.service.InvitationService;
 import com.example.springboot101.service.RewardService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,14 +25,13 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/invitations")
 public class InvitationController {
+    private static final Logger log = LoggerFactory.getLogger(InvitationController.class);
+    
     @Autowired
     private InvitationService invitationService;
 
-    // @Autowired
-    // private InvitationRecordRepository invitationRecordRepository; // Controller不应直接访问Repository
-
     @Autowired
-    private RewardService rewardService; // 假设RewardService存在且已注入
+    private RewardService rewardService;
 
     @GetMapping("/my-code")
     @PreAuthorize("isAuthenticated()")
@@ -44,52 +45,69 @@ public class InvitationController {
 
     @PostMapping
     @PreAuthorize("isAuthenticated()")
-    public Response submitInvitationCode(
-            @AuthenticationPrincipal User invitee,
-            @RequestBody InvitationRequest request
+    public ResponseEntity<?> submitInvitation( // 方法名可以更清晰，例如 submitInvitation
+            @AuthenticationPrincipal User invitee, // 当前下单用户即为被邀请人
+            @RequestBody InvitationRequest request // 前端发送的请求体
     ) {
         if (invitee == null) {
-            return new Response(HttpStatus.UNAUTHORIZED.value(), "用户未认证");
-        }
-        boolean isValid = invitationService.validateInvitation(request.getCode(), invitee, request.getOrderAmount());
-        if (!isValid) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "邀请码无效或不满足条件");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new Response(HttpStatus.UNAUTHORIZED.value(), "用户未认证"));
         }
 
-        Long inviterId = invitationService.getInviterId(request.getCode());
+        if (request.getCode() == null || request.getCode().trim().isEmpty()) {
+             return ResponseEntity.badRequest().body(new Response(HttpStatus.BAD_REQUEST.value(), "邀请码不能为空"));
+        }
+        if (request.getOrderId() == null) {
+            return ResponseEntity.badRequest().body(new Response(HttpStatus.BAD_REQUEST.value(), "订单ID不能为空"));
+        }
+        if (request.getOrderAmount() == null) {
+            return ResponseEntity.badRequest().body(new Response(HttpStatus.BAD_REQUEST.value(), "订单金额不能为空"));
+        }
+        // orderTimestamp 是可选的，但推荐提供
+
+        Long inviterId = invitationService.validateAndGetInviterId(request.getCode(), invitee, request.getOrderAmount());
+
         if (inviterId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "无法找到邀请人");
+            // validateAndGetInviterId 内部已经记录了具体原因，这里返回通用错误信息
+            return ResponseEntity.badRequest().body(new Response(HttpStatus.BAD_REQUEST.value(), "邀请码无效或不满足使用条件"));
         }
 
-        InvitationRecord record = new InvitationRecord();
-        record.setInviterId(inviterId);
-        record.setInviteeId(invitee.getId());
-        record.setOrderId(request.getOrderId());
-        record.setOrderAmount(request.getOrderAmount());
-        if (request.getOrderTimestamp() != null) {
-            record.setOrderTimestamp(LocalDateTime.ofInstant(Instant.ofEpochMilli(request.getOrderTimestamp()), ZoneOffset.UTC));
+        try {
+            InvitationRecord savedRecord = invitationService.createAndSaveInvitationRecord(
+                    inviterId,
+                    invitee,
+                    request.getOrderId(),
+                    request.getOrderAmount(),
+                    request.getOrderTimestamp()
+            );
+
+            // 成功创建邀请记录后，检查并尝试发放奖励
+            rewardService.checkAndIssueReward(inviterId);
+
+            return ResponseEntity.ok(new Response(HttpStatus.OK.value(), "邀请成功", Map.of("invitationRecordId", savedRecord.getId())));
+        } catch (RuntimeException e) {
+            // Log error e (已经在Service层记录)
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new Response(HttpStatus.INTERNAL_SERVER_ERROR.value(), "处理邀请失败，请稍后再试"));
+        } catch (Exception e) {
+            // 其他意外异常
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new Response(HttpStatus.INTERNAL_SERVER_ERROR.value(), "发生未知错误"));
         }
-        record.setValid(true);
-        // 保存操作应该在Service层完成，这里为了快速修复暂时保留，但建议移到Service
-        // invitationRecordRepository.save(record); // 应该通过Service保存
-        // 假设 InvitationService 有一个方法来创建邀请记录
-        // invitationService.createInvitationRecord(record); 
-        // 暂时直接保存，但这不是最佳实践
-         invitationService.createInvitationRecord(record); // 假设有这个方法，或者您需要添加它
-
-        rewardService.checkAndIssueReward(record.getInviterId());
-
-        return new Response(200, "邀请码绑定成功");
     }
 
     @GetMapping("/my-records")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> getMyInvitationRecords(@AuthenticationPrincipal User user) {
         if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("用户未认证");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new Response(HttpStatus.UNAUTHORIZED.value(), "用户未登录", null));
         }
-        List<InvitationRecordDto> records = invitationService.getInvitationRecordsByInviter(user.getId());
-        return ResponseEntity.ok(records);
+        
+        try {
+            List<InvitationRecordDto> records = invitationService.getInvitationRecordsByInviter(user.getId());
+            return ResponseEntity.ok(new Response(HttpStatus.OK.value(), "获取邀请记录成功", records));
+        } catch (Exception e) {
+            log.error("获取邀请记录失败", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new Response(HttpStatus.INTERNAL_SERVER_ERROR.value(), "获取邀请记录失败", null));
+        }
     }
 
     @GetMapping("/my-rewards")
@@ -98,9 +116,9 @@ public class InvitationController {
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("用户未认证");
         }
-        // 确保 RewardService 和 getRewardCouponsForUser 方法存在且正确实现
         try {
-            Object rewards = rewardService.getRewardCouponsForUser(user.getId()); // 修改: 使用注入的实例 rewardService 调用
+            // Object rewards = rewardService.getRewardCouponsForUser(user.getId()); // 旧的返回类型
+            List<Map<String, Object>> rewards = rewardService.getRewardCouponsForUser(user.getId()); // 新的返回类型
             return ResponseEntity.ok(rewards);
         } catch (Exception e) {
             // Log error e

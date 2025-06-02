@@ -428,6 +428,8 @@ export default {
     
     async confirmOrder(orderData) {
       try {
+        console.log('开始创建订单，订单数据:', orderData);
+        
         // 发送创建订单请求
         const response = await axios.post('/api/orders', {
           dealPackageId: orderData.packageId,
@@ -445,6 +447,35 @@ export default {
             merchantName: this.merchant.name,
             amount: orderData.finalAmount
           };
+    
+          // 如果有邀请码，处理邀请记录
+          if (orderData.invitationCode && orderData.invitationCode.trim()) {
+            console.log('处理邀请码:', orderData.invitationCode);
+            try {
+              const invitationPayload = {
+                code: orderData.invitationCode.trim(),
+                orderId: orderId,
+                orderAmount: orderData.finalAmount,
+                timestamp: new Date().toISOString()
+              };
+              console.log('邀请记录请求数据:', invitationPayload);
+              
+              const invitationResponse = await axios.post('/api/invitations', invitationPayload, {
+                withCredentials: true
+              });
+              
+              if (invitationResponse.data.code === 200) {
+                console.log('邀请记录创建成功:', invitationResponse.data);
+              } else {
+                console.error('邀请记录创建失败:', invitationResponse.data.message);
+              }
+            } catch (invitationError) {
+              console.error('处理邀请码时出错:', invitationError);
+              // 邀请码处理失败不影响订单流程，只记录错误
+            }
+          } else {
+            console.log('没有邀请码，跳过邀请记录创建');
+          }
     
           // 从后端获取券码
           const fetchVoucher = async (orderId, retry = 0) => {

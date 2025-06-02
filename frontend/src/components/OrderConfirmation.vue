@@ -212,8 +212,11 @@ export default {
       }
     },
     calculateDiscount(coupon) {
+      if (!coupon) return 0;
+      
       const couponData = coupon.couponData || {};
       const price = this.package.price;
+      
       if (couponData.type === 'FIXED') {
         // 满减券
         if (couponData.threshold && price < couponData.threshold) return 0;
@@ -226,6 +229,9 @@ export default {
           discount = Math.min(discount, couponData.maxDiscount);
         }
         return discount;
+      } else if (couponData.type === 'INVITATION_REWARD') {
+        // 邀请奖励券 - 固定金额抵扣，无门槛
+        return Math.min(couponData.maxDiscount || 0, price);
       } else if (couponData.type === 'TARGET') {
         // 秒杀券逻辑
         if (price <= 20) {
@@ -236,24 +242,24 @@ export default {
       }
       return 0;
     },
-    async confirmOrder() {
+    confirmOrder() {
       if (this.isOwnInvitationCode) {
-        alert('不能使用自己的邀请码！'); // 或者使用更友好的提示方式，例如Element UI的Message组件
+        // 可以添加更友好的提示，例如使用 Element UI 的 Message 组件
+        alert('不能使用自己的邀请码。');
         return;
       }
-      try {
-        // 发出确认事件
-        this.$emit('confirm', {
-          packageId: this.package.id,
-          couponId: this.selectedCouponId,
-          totalAmount: this.package.price,
-          finalAmount: this.finalPrice,
-          invitationCode: this.invitationCode || null // 新增：传递邀请码
-        });
-      } catch (error) {
-        console.error('订单确认失败:', error);
-      }
-    }
+      // 准备订单详情
+      const orderDetails = {
+        packageId: this.package.id,
+        merchantId: this.merchant.id,
+        couponId: this.selectedCouponId,
+        originalAmount: this.package.price,
+        discountAmount: this.discount,
+        finalAmount: this.finalPrice,
+        invitationCode: this.invitationCode ? this.invitationCode.trim() : null // 确保传递邀请码
+      };
+      this.$emit('confirm', orderDetails);
+    },
   }
 }
 </script>

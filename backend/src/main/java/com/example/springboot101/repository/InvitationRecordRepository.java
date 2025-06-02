@@ -14,4 +14,5 @@ public interface InvitationRecordRepository extends JpaRepository<InvitationReco
     long countByInviterId(Long inviterId);
     long countByInviterIdAndIsValid(Long inviterId, boolean isValid);
     boolean existsByInviteeIdAndIsValid(Long inviteeId, boolean isValid); // 新增方法
+    List<InvitationRecord> findByInviterIdOrderByCreatedAtDesc(Long inviterId); // 添加此方法
 }
