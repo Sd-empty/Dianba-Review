@@ -20,9 +20,8 @@
         <div v-for="record in invitationRecords" :key="record.id" class="record-card">
           <div class="record-header">
             <h4>邀请记录 #{{ record.id }}</h4>
-            <span class="status" :class="{ 'valid': record.isValid, 'invalid': !record.isValid }">
-              {{ record.isValid ? '有效' : '无效' }}
-            </span>
+            <!-- 移除状态显示，因为后端只返回有效记录 -->
+            <span class="status valid">有效</span>
           </div>
           <div class="record-details">
             <div class="detail-item">
@@ -48,7 +47,9 @@
           </div>
         </div>
       </div>
-      <p v-else class="empty-message">您还没有邀请任何用户。</p>
+      <div v-else class="no-records">
+        <p>暂无有效邀请记录</p>
+      </div>
     </div>
 
     <div class="reward-coupons-section">
