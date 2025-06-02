@@ -16,6 +16,7 @@
     <div class="navbar-right">
       <template v-if="isLoggedIn">
         <router-link to="/my-orders" class="nav-button">我的订单</router-link>
+        <router-link to="/my-invitations" class="nav-button">我的邀请</router-link> 
         <router-link to="/my-coupons" class="nav-button">我的卡包</router-link>
         <button @click="logout" class="nav-button">退出登录</button>
       </template>

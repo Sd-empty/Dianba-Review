@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,8 @@ public class CouponService {
     private UserCouponRepository userCouponRepository;
     @Autowired
     private OrderRepository orderRepository;
+    @Autowired
+    private UserRepository userRepository; // 确保注入 UserRepository，如果需要获取用户信息
 
     /**
      * 发放新人优惠券
@@ -205,6 +208,82 @@ public class CouponService {
         } else if (template.getExpireTime() != null) {
             userCoupon.setExpireTime(template.getExpireTime());
         }
+        userCouponRepository.save(userCoupon);
+    }
+
+
+    // CouponService.java 新增方法
+    /**
+     * 发放邀请奖励优惠券
+     * @param userId 邀请人ID
+     */
+    @Transactional
+    public void issueInvitationRewardCoupon(Long userId) {
+        // 检查用户是否存在，如果需要
+        // User inviter = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("邀请人不存在"));
+
+        // 定义奖励券的属性
+        String couponTitle = "邀请好友奖励券";
+        BigDecimal discountAmount = BigDecimal.valueOf(20); // 20元
+        // 检查是否已存在同名奖励券模板，避免重复创建
+        Coupon rewardCouponTemplate = couponRepository.findByTitle(couponTitle)
+                .orElseGet(() -> {
+                    Coupon newTemplate = Coupon.builder()
+                            .setTitle(couponTitle)
+                            .setDescription("成功邀请好友下单获得的奖励，无门槛使用")
+                            .setType(CouponType.INVITATION_REWARD) // 使用新的类型
+                            .setThreshold(BigDecimal.ZERO) // 无门槛
+                            .setMaxDiscount(discountAmount) // 抵扣金额，对于固定金额券，也可以用 fixedPrice
+                            // .setFixedPrice(discountAmount) // 如果类型设计为TARGET，则用这个
+                            .setValidHours(7 * 24) // 7天有效
+                            .setTotalQuota(null) // 不限制总量，或根据业务设置
+                            .setUserLimit(null)  // 不限制单用户领取次数，或根据业务设置
+                            .setIsForNewUser(false)
+                            .build();
+                    return couponRepository.save(newTemplate);
+                });
+
+        // 创建用户券关系
+        UserCoupon userCoupon = new UserCoupon();
+        userCoupon.setUserId(userId);
+        userCoupon.setCouponId(rewardCouponTemplate.getId());
+        userCoupon.setClaimTime(LocalDateTime.now());
+        userCoupon.setStatus(CouponStatus.UNUSED);
+        userCoupon.setExpireTime(LocalDateTime.now().plusHours(rewardCouponTemplate.getValidHours()));
+
+        userCouponRepository.save(userCoupon);
+    }
+
+    // 原有的 issueRewardCoupon 方法可能需要调整或移除，取决于其原有用途
+    // 如果原来的 issueRewardCoupon 是通用的，可以保留并让新的 issueInvitationRewardCoupon 调用它，或者根据参数区分
+    // 为了清晰，这里我们假设 issueInvitationRewardCoupon 是专门为邀请奖励设计的
+    // public void issueRewardCoupon(Long inviterId, CouponType type, BigDecimal amount) { ... }
+    /**
+     * 发放奖励券（由邀请任务触发）
+     * @param userId 用户ID
+     * @param type 优惠券类型
+     * @param amount 固定金额（针对TARGET类型）
+     */
+    @Transactional
+    public void issueRewardCoupon(Long userId, CouponType type, BigDecimal amount) {
+        // 根据类型创建临时优惠券模板（或从数据库读取预设模板）
+        Coupon template = new Coupon();
+        template.setTitle("邀请任务奖励券");
+        template.setType(type);
+        template.setFixedPrice(amount); // 针对TARGET类型
+        template.setValidHours(168); // 7天有效
+        template.setTotalQuota(1); // 总量限制为1
+        template.setUserLimit(1); // 每人限领1张
+        template.setIsForNewUser(false); // 非新人券
+        couponRepository.save(template);
+
+        // 创建用户券关系
+        UserCoupon userCoupon = new UserCoupon();
+        userCoupon.setUserId(userId);
+        userCoupon.setCouponId(template.getId());
+        userCoupon.setClaimTime(LocalDateTime.now());
+        userCoupon.setStatus(CouponStatus.UNUSED);
+        userCoupon.setExpireTime(LocalDateTime.now().plusHours(168));
         userCouponRepository.save(userCoupon);
     }
 }

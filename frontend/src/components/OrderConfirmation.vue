@@ -59,6 +59,17 @@
           </div>
         </div>
         
+        <div class="order-section"> <!-- 新增邀请码区域 -->
+          <h3>邀请码 (可选)</h3>
+          <input 
+            type="text" 
+            v-model="invitationCode" 
+            placeholder="请输入邀请人的邀请码"
+            class="invitation-code-input"
+          />
+          <p v-if="isOwnInvitationCode" class="error-message">不能使用自己的邀请码。</p>
+        </div>
+        
         <div class="order-section">
           <h3>订单金额</h3>
           <div class="price-item">
@@ -103,7 +114,9 @@ export default {
     return {
       availableCoupons: [],
       selectedCouponId: null,
-      user: null
+      user: null,
+      invitationCode: '', // 新增：存储邀请码
+      myInvitationCode: null // 新增：存储用户自己的邀请码
     }
   },
   computed: {
@@ -117,6 +130,9 @@ export default {
     },
     finalPrice() {
       return Math.max(0, this.package.price - this.discount);
+    },
+    isOwnInvitationCode() { // 新增：判断是否是自己的邀请码
+      return this.invitationCode && this.myInvitationCode && this.invitationCode === this.myInvitationCode;
     }
   },
   mounted() {
@@ -129,8 +145,20 @@ export default {
         const userResponse = await axios.get('/api/auth/check', {
           withCredentials: true
         });
-        if (userResponse.data.code === 200) {
+        if (userResponse.data.code === 200 && userResponse.data.data) {
           this.user = userResponse.data.data;
+          // 如果用户已登录，获取用户自己的邀请码
+          try {
+            const myCodeResponse = await axios.get('/api/invitations/my-code', {
+              withCredentials: true
+            });
+            if (myCodeResponse.data && myCodeResponse.data.code) { // 假设后端返回 { code: 'xxxxxx' }
+              this.myInvitationCode = myCodeResponse.data.code;
+            }
+          } catch (codeError) {
+            console.error('获取用户邀请码失败:', codeError);
+            // 即使用户邀请码获取失败，也允许继续流程
+          }
         }
     
         // 获取可用优惠券 - 修改为正确的API路径
@@ -184,8 +212,11 @@ export default {
       }
     },
     calculateDiscount(coupon) {
+      if (!coupon) return 0;
+      
       const couponData = coupon.couponData || {};
       const price = this.package.price;
+      
       if (couponData.type === 'FIXED') {
         // 满减券
         if (couponData.threshold && price < couponData.threshold) return 0;
@@ -198,6 +229,9 @@ export default {
           discount = Math.min(discount, couponData.maxDiscount);
         }
         return discount;
+      } else if (couponData.type === 'INVITATION_REWARD') {
+        // 邀请奖励券 - 固定金额抵扣，无门槛
+        return Math.min(couponData.maxDiscount || 0, price);
       } else if (couponData.type === 'TARGET') {
         // 秒杀券逻辑
         if (price <= 20) {
@@ -208,19 +242,24 @@ export default {
       }
       return 0;
     },
-    async confirmOrder() {
-      try {
-        // 发出确认事件
-        this.$emit('confirm', {
-          packageId: this.package.id,
-          couponId: this.selectedCouponId,
-          totalAmount: this.package.price,
-          finalAmount: this.finalPrice
-        });
-      } catch (error) {
-        console.error('订单确认失败:', error);
+    confirmOrder() {
+      if (this.isOwnInvitationCode) {
+        // 可以添加更友好的提示，例如使用 Element UI 的 Message 组件
+        alert('不能使用自己的邀请码。');
+        return;
       }
-    }
+      // 准备订单详情
+      const orderDetails = {
+        packageId: this.package.id,
+        merchantId: this.merchant.id,
+        couponId: this.selectedCouponId,
+        originalAmount: this.package.price,
+        discountAmount: this.discount,
+        finalAmount: this.finalPrice,
+        invitationCode: this.invitationCode ? this.invitationCode.trim() : null // 确保传递邀请码
+      };
+      this.$emit('confirm', orderDetails);
+    },
   }
 }
 </script>
@@ -410,5 +449,19 @@ export default {
   border: none;
   border-radius: 4px;
   cursor: pointer;
+}
+
+.invitation-code-input { /* 新增样式 */
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box;
+  margin-bottom: 5px;
+}
+
+.error-message { /* 新增样式 */
+  color: red;
+  font-size: 12px;
 }
 </style>

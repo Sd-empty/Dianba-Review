@@ -48,4 +48,8 @@ public interface UserCouponRepository extends JpaRepository<UserCoupon, Long> {
      * @return 用户已领取数量
      */
     Integer countByUserIdAndCouponId(Long userId, Long couponId);
+
+    List<UserCoupon> findByUserIdAndCouponIdIn(Long userId, List<Long> couponIds);
+
+    long countByUserIdAndCouponIdIn(Long userId, List<Long> couponIds); // 用于检查用户是否已领取某类奖励券
 }

@@ -13,7 +13,6 @@ import java.util.Map;
 public class CouponStrategyFactory {
     private final Map<CouponType, CouponStrategy> strategies = new EnumMap<>(CouponType.class);
 
-    // 通过构造器注入所有策略 Bean
     @Autowired
     public CouponStrategyFactory(
             DiscountStrategy discountStrategy,
@@ -23,6 +22,8 @@ public class CouponStrategyFactory {
         strategies.put(CouponType.DISCOUNT, discountStrategy);
         strategies.put(CouponType.FIXED, fixedAmountStrategy);
         strategies.put(CouponType.TARGET, fixedPriceStrategy);
+        // 添加邀请奖励券策略，使用固定金额策略
+        strategies.put(CouponType.INVITATION_REWARD, fixedAmountStrategy);
     }
 
     public CouponStrategy getStrategy(Coupon coupon) {

@@ -4,6 +4,9 @@
       <button class="back-button" @click="goBack">返回</button>
     </div>
 
+    <!-- 调整空的div高度 -->
+    <div style="height: 80px;"></div>
+
     <div class="detail-container" v-if="merchant">
       <h1 class="merchant-name">{{ merchant.name }}</h1>
       
@@ -79,6 +82,55 @@
       <div v-else-if="dealPackages && dealPackages.length === 0" class="no-packages">
         该商家暂无团购套餐
       </div>
+
+      <!-- 点评区 -->
+      <div class="review-section">
+        <h2 class="section-title">用户点评</h2>
+        
+        <!-- 优惠券提示 -->
+        <div v-if="showCouponTip" class="coupon-tip">
+          🎉 恭喜你获得一张8折通用优惠券（最高抵扣20元，7天内有效），请到卡包查看！
+        </div>
+        
+        <!-- 发表点评 -->
+        <div v-if="isLoggedIn" class="add-review">
+          <textarea 
+            v-model="newReview" 
+            placeholder="写下你的点评..." 
+            rows="3"
+            class="review-textarea"
+          ></textarea>
+          <div class="review-submit">
+            <span class="char-count">{{ newReview.length }}/500</span>
+            <button 
+              @click="submitReview" 
+              :disabled="newReview.trim().length < 5"
+              class="submit-review-btn"
+            >
+              发布点评
+            </button>
+          </div>
+        </div>
+        <div v-else class="login-tip">
+          请先<router-link to="/login">登录</router-link>后再发表评论
+        </div>
+        
+        <!-- 点评列表 -->
+        <div v-if="reviewsLoading" class="loading">加载评论中...</div>
+        <div v-else-if="reviews.length === 0" class="empty">暂无评论，快来抢沙发吧！</div>
+        <div v-else class="reviews-list">
+          <ReviewItem
+            v-for="review in reviews"
+            :key="review.id"
+            :review="review"
+            :currentUser="currentUser"
+            :replyBoxId="replyBoxId"
+            @reply="openReplyBox"
+            @submit-reply="submitReply"
+            @cancel-reply="cancelReply"
+          />
+        </div>
+      </div>
     </div>
 
     <div v-else class="loading">
@@ -119,13 +171,15 @@ import axios from 'axios';
 import DealPackageDetail from '../components/DealPackageDetail.vue';
 import OrderConfirmation from '../components/OrderConfirmation.vue';
 import VoucherDisplay from '../components/VoucherDisplay.vue';
+import ReviewItem from '../components/ReviewItem.vue';
 
 export default {
   name: 'MerchantDetail',
   components: {
     DealPackageDetail,
     OrderConfirmation,
-    VoucherDisplay
+    VoucherDisplay,
+    ReviewItem
   },
   data() {
     return {
@@ -136,11 +190,21 @@ export default {
       showVoucherDisplay: false,
       selectedPackage: null,
       createdOrder: null,
-      generatedVoucher: null
+      generatedVoucher: null,
+      // 点评相关数据
+      reviews: [],
+      newReview: '',
+      replyBoxId: null,
+      isLoggedIn: false,
+      currentUser: null,
+      showCouponTip: false,
+      reviewsLoading: false
     }
   },
   mounted() {
     this.loadMerchantDetails();
+    this.fetchReviews();
+    this.fetchCurrentUser();
   },
   methods: {
     async loadMerchantDetails() {
@@ -178,6 +242,150 @@ export default {
         console.error('加载商家详情失败:', error);
       }
     },
+
+    // 点评相关方法
+    async fetchCurrentUser() {
+      try {
+        const res = await axios.get('/api/auth/check', { withCredentials: true });
+        if (res.data.code === 200 && res.data.data?.isLoggedIn) {
+          this.isLoggedIn = true;
+          this.currentUser = res.data.data;
+        }
+      } catch (e) {
+        this.isLoggedIn = false;
+        this.currentUser = null;
+      }
+    },
+
+    async fetchReviews() {
+      const merchantId = parseInt(this.$route.params.id);
+      this.reviewsLoading = true;
+      try {
+        const res = await axios.get(`/api/reviews/merchant/${merchantId}`);
+        if (res.data.code === 200) {
+          // 直接使用后端返回的树形数据，将 'replies' 映射到 'children'
+          this.reviews = this.mapRepliesToChildren(res.data.data);
+        }
+      } catch (e) {
+        console.error('获取评论失败:', e);
+        this.reviews = [];
+      } finally {
+        this.reviewsLoading = false;
+      }
+    },
+
+    mapRepliesToChildren(reviews) {
+      if (!reviews) return [];
+      return reviews.map(review => ({
+        ...review,
+        children: this.mapRepliesToChildren(review.replies) // 递归处理子评论
+      }));
+    },
+
+    // buildTree 方法可以移除或注释掉，因为它不再需要
+    /* buildTree(list) {
+      const map = {};
+      list.forEach(item => (map[item.id] = { ...item, children: [] }));
+      const tree = [];
+      list.forEach(item => {
+        if (item.parentId && map[item.parentId]) {
+          map[item.parentId].children.push(map[item.id]);
+        } else {
+          tree.push(map[item.id]);
+        }
+      });
+      return tree;
+    }, */
+
+    openReplyBox(id) {
+      this.replyBoxId = id;
+    },
+
+    cancelReply() {
+      this.replyBoxId = null;
+    },
+
+    async submitReview() {
+      if (!this.isLoggedIn) {
+        this.$router.push('/login');
+        return;
+      }
+      if (this.newReview.trim().length < 5) {
+        alert('点评内容至少需要5个字符');
+        return;
+      }
+      
+      const merchantId = parseInt(this.$route.params.id);
+      try {
+        const res = await axios.post('/api/reviews', {
+          merchantId,
+          content: this.newReview
+        }, { withCredentials: true });
+        
+        if (res.data.code === 200) {
+          this.newReview = '';
+          this.replyBoxId = null;
+          await this.fetchReviews();
+          await this.checkCouponReward();
+        } else {
+          alert(res.data.message || '发布失败');
+        }
+      } catch (error) {
+        console.error('发布点评失败:', error);
+        alert('发布失败，请重试');
+      }
+    },
+
+    async submitReply({ parentId, replyToUserId, content }) {
+      if (!this.isLoggedIn) {
+        this.$router.push('/login');
+        return;
+      }
+      if (content.trim().length < 2) {
+        alert('回复内容太短');
+        return;
+      }
+      
+      const merchantId = parseInt(this.$route.params.id);
+      try {
+        const res = await axios.post('/api/reviews', {
+          merchantId,
+          content,
+          parentId,
+          replyToUserId
+        }, { withCredentials: true });
+        
+        if (res.data.code === 200) {
+          this.replyBoxId = null;
+          await this.fetchReviews();
+        } else {
+          alert(res.data.message || '回复失败');
+        }
+      } catch (error) {
+        console.error('回复失败:', error);
+        alert('回复失败，请重试');
+      }
+    },
+
+    async checkCouponReward() {
+      try {
+        const res = await axios.get('/api/reviews/my', { withCredentials: true });
+        if (res.data.code === 200) {
+          // 统计有效点评数（15字以上且非回复）
+          const validCount = res.data.data.filter(
+            r => r.content && r.content.length >= 15 && !r.parentId
+          ).length;
+          
+          if (validCount === 3) {
+            this.showCouponTip = true;
+            setTimeout(() => (this.showCouponTip = false), 8000);
+          }
+        }
+      } catch (error) {
+        console.error('检查奖励失败:', error);
+      }
+    },
+
     goBack() {
       this.$router.push('/explore');
     },
@@ -220,6 +428,8 @@ export default {
     
     async confirmOrder(orderData) {
       try {
+        console.log('开始创建订单，订单数据:', orderData);
+        
         // 发送创建订单请求
         const response = await axios.post('/api/orders', {
           dealPackageId: orderData.packageId,
@@ -237,6 +447,35 @@ export default {
             merchantName: this.merchant.name,
             amount: orderData.finalAmount
           };
+    
+          // 如果有邀请码，处理邀请记录
+          if (orderData.invitationCode && orderData.invitationCode.trim()) {
+            console.log('处理邀请码:', orderData.invitationCode);
+            try {
+              const invitationPayload = {
+                code: orderData.invitationCode.trim(),
+                orderId: orderId,
+                orderAmount: orderData.finalAmount,
+                timestamp: new Date().toISOString()
+              };
+              console.log('邀请记录请求数据:', invitationPayload);
+              
+              const invitationResponse = await axios.post('/api/invitations', invitationPayload, {
+                withCredentials: true
+              });
+              
+              if (invitationResponse.data.code === 200) {
+                console.log('邀请记录创建成功:', invitationResponse.data);
+              } else {
+                console.error('邀请记录创建失败:', invitationResponse.data.message);
+              }
+            } catch (invitationError) {
+              console.error('处理邀请码时出错:', invitationError);
+              // 邀请码处理失败不影响订单流程，只记录错误
+            }
+          } else {
+            console.log('没有邀请码，跳过邀请记录创建');
+          }
     
           // 从后端获取券码
           const fetchVoucher = async (orderId, retry = 0) => {
@@ -274,22 +513,45 @@ export default {
 
 <style scoped>
 .merchant-detail {
-  padding: 20px;
-  max-width: 1200px;
+  padding-top: 80px; /* 为固定的 top-bar 预留空间，可以根据 top-bar 实际高度调整 */
+  padding-bottom: 20px;
+  max-width: 800px;
   margin: 0 auto;
+  background-color: #f9f9f9;
 }
-
+.detail-container {
+  max-height: 800px; /* 设置固定高度，根据需要调整 */
+  overflow-y: auto; /* 允许垂直滚动 */
+}
 .top-bar {
-  margin-bottom: 20px;
+  position: fixed; /* 固定在视口顶部 */
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 20px; /* 调整内边距会影响其高度 */
+  background-color: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 1000; /* 确保在最上层 */
+  max-width: 800px; /* 与.merchant-detail保持一致宽度 */
+  margin: 0 auto; /* 使其在页面水平居中 */
+  /* height: 60px; */ /* 可以明确设置一个高度，然后 .merchant-detail 的 padding-top 也相应调整 */
 }
 
 .back-button {
-  padding: 8px 16px;
-  background-color: #4CAF50;
+  background-color: #007bff;
   color: white;
   border: none;
-  border-radius: 4px;
+  padding: 8px 15px;
+  border-radius: 5px;
   cursor: pointer;
+  font-size: 14px;
+}
+
+.back-button:hover {
+  background-color: #0056b3;
 }
 
 .merchant-name {
@@ -454,5 +716,111 @@ export default {
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
   margin-top: 30px;
+}
+
+/* 点评区样式 */
+.review-section {
+  margin-top: 30px;
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.coupon-tip {
+  background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+  border: 1px solid #ffc107;
+  color: #856404;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  text-align: center;
+  font-weight: 500;
+}
+
+.add-review {
+  margin-bottom: 30px;
+}
+
+.review-textarea {
+  width: 100%;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 12px;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+
+.review-textarea:focus {
+  outline: none;
+  border-color: #2575fc;
+  box-shadow: 0 0 0 2px rgba(37, 117, 252, 0.1);
+}
+
+.review-submit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.char-count {
+  color: #999;
+  font-size: 12px;
+}
+
+.submit-review-btn {
+  background: #2575fc;
+  color: white;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.submit-review-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+.login-tip {
+  text-align: center;
+  padding: 20px;
+  color: #666;
+  background: #f8f9fa;
+  border-radius: 6px;
+  margin-bottom: 20px;
+}
+
+.login-tip a {
+  color: #2575fc;
+  text-decoration: none;
+}
+
+.login-tip a:hover {
+  text-decoration: underline;
+}
+
+.reviews-list {
+  border-top: 1px solid #eee;
+  padding-top: 20px;
+}
+
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #999;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: #666;
 }
 </style>

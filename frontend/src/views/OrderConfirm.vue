@@ -50,6 +50,12 @@
           暂无可用优惠券
         </div>
       </div>
+
+      <!-- 邀请码输入 -->
+      <div class="form-group">
+        <label for="invitationCode">邀请码 (可选)</label>
+        <input type="text" id="invitationCode" class="form-control" v-model="invitationCode">
+      </div>
       
       <!-- 订单金额 -->
       <div class="price-section">
@@ -98,7 +104,9 @@ export default {
       orderData: null,
       availableCoupons: [],
       selectedCouponId: null,
-      isSubmitting: false
+      isSubmitting: false,
+      invitationCode: '', // 新增邀请码数据属性
+      finalAmount: 0, // 确保 finalAmount 已定义
     }
   },
   computed: {
@@ -187,33 +195,83 @@ export default {
       this.selectedCouponId = couponId;
     },
     async submitOrder() {
-      if (this.isSubmitting) return;
+      console.log('开始提交订单');
+      console.log('当前邀请码值:', this.invitationCode);
+      console.log('邀请码是否为空:', !this.invitationCode || this.invitationCode.trim() === '');
       
+      if (!this.orderData || !this.orderData.id) {
+        alert('订单信息加载不完整，请稍后再试。');
+        return;
+      }
+  
       this.isSubmitting = true;
+  
       try {
-        const response = await axios.post('/api/orders', {
-          packageId: this.orderData.id,
-          couponId: this.selectedCouponId,
-          finalAmount: this.finalPrice
-        }, {
+        console.log('准备创建订单');
+        // 第一步：创建订单
+        const orderPayload = {
+          dealPackageId: this.orderData.id,
+          couponId: this.selectedCouponId
+        };
+  
+        const orderResponse = await axios.post('/api/orders', orderPayload, {
           withCredentials: true
         });
-        
-        if (response.data.code === 200) {
-          // 跳转到订单详情页
-          this.$router.push(`/orders/${response.data.data.id}`);
+  
+        console.log('订单创建响应:', orderResponse.data);
+  
+        if (orderResponse.data && orderResponse.data.code === 200) {
+          const orderId = orderResponse.data.data;
+          console.log('订单创建成功，订单ID:', orderId);
+          
+          // 第二步：如果有邀请码，处理邀请记录
+          if (this.invitationCode && this.invitationCode.trim() !== '') {
+            console.log('准备创建邀请记录，邀请码:', this.invitationCode.trim());
+            console.log('订单ID:', orderId);
+            console.log('订单金额:', this.finalPrice);
+            
+            const invitationPayload = {
+              code: this.invitationCode.trim(),
+              orderId: orderId,
+              orderAmount: this.finalPrice,
+              orderTimestamp: Date.now()
+            };
+            
+            console.log('邀请请求payload:', invitationPayload);
+            
+            try {
+              const invitationResponse = await axios.post('/api/invitations', invitationPayload, {
+                withCredentials: true
+              });
+              console.log('邀请记录创建成功，响应:', invitationResponse.data);
+            } catch (invitationError) {
+              console.error('邀请记录创建失败:', invitationError);
+              console.error('错误详情:', invitationError.response?.data);
+            }
+          } else {
+            console.log('没有邀请码，跳过邀请记录创建');
+            console.log('invitationCode值:', this.invitationCode);
+          }
+          
+          alert('订单提交成功！订单ID: ' + orderId);
+          this.$router.push({ name: 'PaymentSuccess', params: { orderId: orderId } });
         } else {
-          throw new Error(response.data.message);
+          console.log('订单创建失败:', orderResponse.data);
+          alert('订单提交失败: ' + (orderResponse.data.message || '未知错误'));
         }
       } catch (error) {
-        console.error('提交订单失败:', error);
-        alert('提交订单失败: ' + error.message);
+        console.error('订单提交失败:', error);
+        let errorMessage = '订单提交失败，请稍后再试。';
+        if (error.response && error.response.data && error.response.data.message) {
+          errorMessage = error.response.data.message;
+        }
+        alert(errorMessage);
       } finally {
         this.isSubmitting = false;
       }
     },
     goBack() {
-      this.$router.back();
+      this.$router.go(-1);
     }
   }
 }
@@ -403,5 +461,27 @@ h2 {
   .submit-button {
     width: 100%;
   }
+}
+
+.invitation-code-section {
+  background-color: #fff;
+  padding: 15px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.invitation-code-section h2 {
+  font-size: 1.1em;
+  margin-bottom: 10px;
+  color: #333;
+}
+
+.invitation-code-input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-sizing: border-box;
 }
 </style>
