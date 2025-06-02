@@ -58,9 +58,33 @@
         <li v-for="coupon in rewardCoupons" :key="coupon.id" class="coupon-card">
           <h4>{{ coupon.title }}</h4>
           <p>{{ coupon.description }}</p>
-          <p v-if="coupon.discountRate">折扣: {{ coupon.discountRate * 100 }}%</p>
-          <p v-if="coupon.fixedAmount">金额: {{ coupon.fixedAmount }}元</p>
-          <p>有效期至: {{ formatDate(coupon.expiryTime) }}</p>
+          
+          <!-- 显示折扣信息 -->
+          <p v-if="coupon.discountRate">折扣: {{ (coupon.discountRate * 100).toFixed(1) }}%</p>
+          
+          <!-- 修正字段名：fixedPrice 而不是 fixedAmount -->
+          <p v-if="coupon.fixedPrice">固定价格: ¥{{ coupon.fixedPrice }}</p>
+          
+          <!-- 显示门槛 -->
+          <p v-if="coupon.threshold">使用门槛: 满¥{{ coupon.threshold }}</p>
+          
+          <!-- 显示最大折扣 -->
+          <p v-if="coupon.maxDiscount">最大折扣: ¥{{ coupon.maxDiscount }}</p>
+          
+          <!-- 修正字段名：expireTime 而不是 expiryTime -->
+          <p>有效期至: {{ formatDate(coupon.expireTime) }}</p>
+          
+          <!-- 新增：显示领取时间 -->
+          <p v-if="coupon.claimTime">领取时间: {{ formatDate(coupon.claimTime) }}</p>
+          
+          <!-- 新增：显示使用状态 -->
+          <p class="coupon-status" :class="getStatusClass(coupon.status)">
+            状态: {{ getStatusText(coupon.status) }}
+          </p>
+          
+          <!-- 显示适用范围 -->
+          <p v-if="coupon.applicableCategory">适用分类: {{ coupon.applicableCategory }}</p>
+          <p v-if="coupon.applicableMerchant">适用商家: {{ coupon.applicableMerchant }}</p>
         </li>
       </ul>
       <p v-else>您还没有获得任何邀请奖励。</p>
@@ -109,14 +133,35 @@ export default {
     },
     async fetchRewardCoupons() {
       try {
-        // If using direct axios:
-        const response = await axios.get('/api/invitations/my-rewards');
-        // If using the created api.js (Option 1):
-        // const response = await api.get('/api/invitations/my-rewards');
-        this.rewardCoupons = response.data;
+        const response = await axios.get('/api/invitations/my-rewards', {
+          withCredentials: true
+        });
+        
+        // 修改这里：正确获取数据
+        if (response.data.code === 200) {
+          this.rewardCoupons = response.data.data || [];
+          console.log('获取到的邀请券:', this.rewardCoupons);
+        } else {
+          console.error('获取奖励券失败:', response.data.msg);
+          if (this.$message) {
+            this.$message.error(response.data.msg || '获取奖励券失败');
+          }
+        }
       } catch (error) {
         console.error('获取奖励券失败:', error);
-        this.$message.error('获取奖励券失败，请稍后再试');
+        // 检查是否是认证问题
+        if (error.response && error.response.status === 403) {
+          if (this.$message) {
+            this.$message.error('请先登录');
+          }
+          this.$router.push('/login');
+        } else {
+          if (this.$message) {
+            this.$message.error('获取奖励券失败，请稍后再试');
+          } else {
+            alert('获取奖励券失败，请稍后再试');
+          }
+        }
       }
     },
     formatDate(timestamp) {
@@ -136,14 +181,32 @@ export default {
     },
     goBack() {
       this.$router.push('/');
+    },
+    
+    // Move these methods inside the methods object
+    getStatusText(status) {
+      const statusMap = {
+        'UNUSED': '未使用',
+        'USED': '已使用',
+        'EXPIRED': '已过期'
+      };
+      return statusMap[status] || status;
+    },
+    
+    getStatusClass(status) {
+      return {
+        'status-unused': status === 'UNUSED',
+        'status-used': status === 'USED',
+        'status-expired': status === 'EXPIRED'
+      };
     }
   },
   created() {
     this.fetchMyInvitationCode();
     this.fetchInvitationRecords();
     this.fetchRewardCoupons();
-  },
-};
+  }
+}
 </script>
 
 <style scoped>
@@ -348,5 +411,26 @@ p {
   color: #333;
   box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   transform: translateY(-2px);
+}
+.coupon-status {
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.status-unused {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.status-used {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.status-expired {
+  background-color: #e2e3e5;
+  color: #6c757d;
 }
 </style>

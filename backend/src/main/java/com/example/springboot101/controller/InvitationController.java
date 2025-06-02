@@ -1,11 +1,14 @@
 package com.example.springboot101.controller;
 
 import com.example.springboot101.dto.InvitationRecordDto;
+import com.example.springboot101.dto.CouponDto; // 添加这行
 import com.example.springboot101.entity.InvitationRecord;
 import com.example.springboot101.entity.User;
-import com.example.springboot101.repository.InvitationRecordRepository; // 可以移除，因为controller不直接用
+import com.example.springboot101.repository.InvitationRecordRepository;
 import com.example.springboot101.service.InvitationService;
 import com.example.springboot101.service.RewardService;
+import org.slf4j.Logger; // 添加这行
+import org.slf4j.LoggerFactory; // 添加这行
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +26,9 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/invitations")
 public class InvitationController {
+    
+    private static final Logger log = LoggerFactory.getLogger(InvitationController.class); // 添加这行
+    
     @Autowired
     private InvitationService invitationService;
 
@@ -86,25 +92,36 @@ public class InvitationController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> getMyInvitationRecords(@AuthenticationPrincipal User user) {
         if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("用户未认证");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new Response(HttpStatus.UNAUTHORIZED.value(), "用户未登录", null));
         }
-        List<InvitationRecordDto> records = invitationService.getInvitationRecordsByInviter(user.getId());
-        return ResponseEntity.ok(records);
+        
+        try {
+            List<InvitationRecordDto> records = invitationService.getInvitationRecordsByInviter(user.getId());
+            return ResponseEntity.ok(new Response(HttpStatus.OK.value(), "获取邀请记录成功", records));
+        } catch (Exception e) {
+            log.error("获取邀请记录失败", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new Response(HttpStatus.INTERNAL_SERVER_ERROR.value(), "获取邀请记录失败", null));
+        }
     }
 
     @GetMapping("/my-rewards")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> getMyRewardCoupons(@AuthenticationPrincipal User user) {
         if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("用户未认证");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new Response(HttpStatus.UNAUTHORIZED.value(), "用户未认证", null));
         }
-        // 确保 RewardService 和 getRewardCouponsForUser 方法存在且正确实现
+        
         try {
-            Object rewards = rewardService.getRewardCouponsForUser(user.getId()); // 修改: 使用注入的实例 rewardService 调用
-            return ResponseEntity.ok(rewards);
+            log.info("用户 {} 请求获取奖励券", user.getId());
+            List<CouponDto> rewards = rewardService.getRewardCouponsForUser(user.getId());
+            log.info("成功获取 {} 张奖励券", rewards.size());
+            return ResponseEntity.ok(new Response(HttpStatus.OK.value(), "获取奖励券成功", rewards));
         } catch (Exception e) {
-            // Log error e
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("获取奖励失败，请稍后再试");
+            log.error("获取奖励券失败", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new Response(HttpStatus.INTERNAL_SERVER_ERROR.value(), "获取奖励失败，请稍后再试", null));
         }
     }
 
