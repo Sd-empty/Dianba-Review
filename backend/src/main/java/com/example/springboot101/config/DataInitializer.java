@@ -83,6 +83,23 @@ public class DataInitializer implements CommandLineRunner {
                 35.0,
                 12.0
         );
+
+        // 新增商家4：美食小站（测试邀请功能）- 关联2个测试套餐
+        Merchant testMerchant = createMinimalMerchantIfNotExists(
+                "美食小站（测试店）",
+                "快餐",
+                "上海市杨浦区五角场测试路1号",
+                30.0,
+                4.6,
+                25.0,
+                "/merchants/test1.jpg,/merchants/test2.jpg,/merchants/test3.jpg",
+                "09:00-21:00",
+                "010-99999999",
+                "/merchants/test1.jpg",
+                50.0,
+                15.0
+        );
+
         // ------------------------------
         // 2. 初始化套餐（仅存储必要字段）
         // ------------------------------
@@ -120,9 +137,33 @@ public class DataInitializer implements CommandLineRunner {
                 "新鲜白芭乐季节限定，两种口味任选其一：白芭乐多多、白芭乐清茶，口感清新自然。"
         );
 
+
+        // 新增测试商家的套餐
+        createMinimalDealPackage(
+                testMerchant.getId(),
+                "超值特惠套餐",
+                9.9,     // 用于测试的9.9元套餐
+                "快餐",
+                "超值特惠套餐，包含汉堡一个、薯条一份、可乐一杯，物美价廉的选择。"
+        );
+        createMinimalDealPackage(
+                testMerchant.getId(),
+                "经典双人套餐",
+                25.0,    // 用于测试的25元套餐
+                "快餐",
+                "经典双人套餐，包含汉堡两个、薯条两份、鸡翅四个、饮料两杯，适合双人享用。"
+        );
+
         // 初始化用户（无需邮箱字段）
         User amy = createUserIfNotExists("Amy_1", "amy123");
         User bob = createUserIfNotExists("Bob_2", "bob456");
+
+        // 新增测试用户 A、B、C、D、E
+        User userA = createUserIfNotExists("userA", "AAA123");
+        User userB = createUserIfNotExists("userB", "BBB123");
+        User userC = createUserIfNotExists("userC", "CCC123");
+        User userD = createUserIfNotExists("userD", "DDD123");
+        User userE = createUserIfNotExists("userE", "EEE123");
 
         // 初始化优惠券模板
         Coupon secKillCoupon = initSecKillCoupon();       // 0.1元秒杀券
